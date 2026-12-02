@@ -1,0 +1,363 @@
+import type { CSSProperties, ReactNode } from 'react';
+import { cx } from '../lib/format';
+
+export function Chip({
+  children,
+  tone = 'neutral',
+  className,
+}: {
+  children: ReactNode;
+  tone?: 'neutral' | 'good' | 'warn' | 'bad' | 'accent';
+  className?: string;
+}) {
+  return <span className={cx('chip', `chip-${tone}`, className)}>{children}</span>;
+}
+
+export function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cx('eyebrow', className)}>{children}</div>;
+}
+
+export function Slider({
+  label,
+  value,
+  onChange,
+  min = 0,
+  max = 100,
+  step = 1,
+  suffix = '%',
+  hint,
+  disabled = false,
+  accent = 'lime',
+  minLabel,
+  maxLabel,
+  testId,
+}: {
+  label: string;
+  value: number;
+  onChange: (value: number) => void;
+  min?: number;
+  max?: number;
+  step?: number;
+  suffix?: string;
+  hint?: ReactNode;
+  disabled?: boolean;
+  accent?: 'lime' | 'amber' | 'red' | 'cyan';
+  minLabel?: string;
+  maxLabel?: string;
+  testId?: string;
+}) {
+  const progress = ((value - min) / Math.max(1, max - min)) * 100;
+  const style = { '--slider-progress': `${progress}%` } as CSSProperties;
+  return (
+    <div className={cx('slider', disabled && 'is-disabled', `accent-${accent}`)}>
+      <div className="slider-head">
+        <label htmlFor={testId ?? label}>{label}</label>
+        <span className="slider-value">
+          {value}
+          {suffix}
+        </span>
+      </div>
+      <input
+        id={testId ?? label}
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        disabled={disabled}
+        style={style}
+        onChange={(event) => onChange(Number(event.target.value))}
+      />
+      {(minLabel || maxLabel) && (
+        <div className="slider-scale">
+          <span>{minLabel}</span>
+          <span>{maxLabel}</span>
+        </div>
+      )}
+      {hint && <p className="slider-hint">{hint}</p>}
+    </div>
+  );
+}
+
+export function Segmented<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+  columns = 2,
+  disabled = false,
+  compact = false,
+}: {
+  label?: string;
+  value: T;
+  options: Array<{ value: T; label: string; hint?: string; tone?: 'neutral' | 'warn' | 'bad' | 'good' }>;
+  onChange: (value: T) => void;
+  columns?: number;
+  disabled?: boolean;
+  compact?: boolean;
+}) {
+  return (
+    <div className={cx('segmented-wrap', disabled && 'is-disabled')}>
+      {label && <div className="segmented-label">{label}</div>}
+      <div className={cx('segmented', compact && 'segmented-compact')} style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+        {options.map((option) => (
+          <button
+            type="button"
+            key={option.value}
+            className={cx('segmented-option', value === option.value && 'is-active', option.tone && `tone-${option.tone}`)}
+            onClick={() => onChange(option.value)}
+            disabled={disabled}
+            aria-pressed={value === option.value}
+          >
+            <span className="segmented-option-label">{option.label}</span>
+            {option.hint && <span className="segmented-option-hint">{option.hint}</span>}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function Meter({
+  label,
+  value,
+  max = 100,
+  display,
+  tone = 'lime',
+  markers = [],
+  note,
+}: {
+  label: string;
+  value: number;
+  max?: number;
+  display?: string;
+  tone?: 'lime' | 'amber' | 'red' | 'cyan' | 'muted';
+  markers?: Array<{ value: number; label?: string }>;
+  note?: ReactNode;
+}) {
+  const width = Math.min(100, Math.max(0, (value / Math.max(1, max)) * 100));
+  return (
+    <div className="meter">
+      <div className="meter-head">
+        <span>{label}</span>
+        <strong>{display ?? `${Math.round(value)}`}</strong>
+      </div>
+      <div className="meter-track">
+        <div className={cx('meter-fill', `tone-${tone}`)} style={{ width: `${width}%` }} />
+        {markers.map((marker) => (
+          <span
+            key={marker.value}
+            className="meter-marker"
+            style={{ left: `${(marker.value / Math.max(1, max)) * 100}%` }}
+            title={marker.label}
+          />
+        ))}
+      </div>
+      {note && <div className="meter-note">{note}</div>}
+    </div>
+  );
+}
+
+export function SimpleBar({
+  label,
+  value,
+  max,
+  suffix,
+  tone = 'lime',
+}: {
+  label: string;
+  value: number;
+  max: number;
+  suffix?: string;
+  tone?: 'lime' | 'amber' | 'red' | 'cyan';
+}) {
+  const width = Math.min(100, Math.max(0, (value / Math.max(1, max)) * 100));
+  return (
+    <div className="simple-bar">
+      <div className="simple-bar-head">
+        <span>{label}</span>
+        <span>
+          {Math.round(value)}
+          {suffix ?? ''}
+        </span>
+      </div>
+      <div className="simple-bar-track">
+        <div className={cx('simple-bar-fill', `tone-${tone}`)} style={{ width: `${width}%` }} />
+      </div>
+    </div>
+  );
+}
+
+export function StageLadder({
+  stages,
+  current,
+  hint,
+  compact = false,
+}: {
+  stages: ReadonlyArray<{ n: number; name: string; blurb: string; short: string }>;
+  current: number;
+  hint?: ReactNode;
+  compact?: boolean;
+}) {
+  return (
+    <ol className={cx('stage-ladder', compact && 'is-compact')}>
+      {stages.map((stage) => {
+        const status = stage.n < current ? 'passed' : stage.n === current ? 'active' : 'future';
+        return (
+          <li key={stage.n} className={cx('stage-row', `is-${status}`)}>
+            <span className="stage-num">{stage.n}</span>
+            <span className="stage-text">
+              <span className="stage-name">{stage.name}</span>
+              {!compact && <span className="stage-short">{stage.short}</span>}
+            </span>
+            {!compact && status === 'active' && <span className="stage-blurb">{stage.blurb}</span>}
+            {status === 'active' && <span className="stage-active-mark">●</span>}
+          </li>
+        );
+      })}
+      {hint && <li className="stage-hint">{hint}</li>}
+    </ol>
+  );
+}
+
+export function Stat({
+  label,
+  value,
+  sub,
+  tone,
+}: {
+  label: string;
+  value: ReactNode;
+  sub?: ReactNode;
+  tone?: 'lime' | 'amber' | 'red' | 'cyan' | 'neutral' | 'warn';
+}) {
+  return (
+    <div className={cx('stat', tone && `tone-${tone}`)}>
+      <span className="stat-label">{label}</span>
+      <strong className="stat-value">{value}</strong>
+      {sub && <span className="stat-sub">{sub}</span>}
+    </div>
+  );
+}
+
+export function Callout({
+  tone = 'neutral',
+  title,
+  children,
+}: {
+  tone?: 'neutral' | 'good' | 'warn' | 'bad';
+  title?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={cx('callout', `tone-${tone}`)}>
+      {title && <strong>{title}</strong>}
+      <div>{children}</div>
+    </div>
+  );
+}
+
+export function Icon({
+  name,
+  size = 16,
+  className,
+}: {
+  name: 'lock' | 'arrow' | 'dice' | 'download' | 'reset' | 'warning' | 'check' | 'close' | 'seed';
+  size?: number;
+  className?: string;
+}) {
+  const shared = {
+    width: size,
+    height: size,
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.6,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    className,
+    'aria-hidden': true,
+  };
+  switch (name) {
+    case 'lock':
+      return (
+        <svg {...shared}>
+          <rect x="5" y="10" width="14" height="10" />
+          <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+        </svg>
+      );
+    case 'arrow':
+      return (
+        <svg {...shared}>
+          <path d="M5 12h14M13 6l6 6-6 6" />
+        </svg>
+      );
+    case 'dice':
+      return (
+        <svg {...shared}>
+          <rect x="4" y="4" width="16" height="16" />
+          <circle cx="9" cy="9" r="1" fill="currentColor" />
+          <circle cx="15" cy="15" r="1" fill="currentColor" />
+          <circle cx="15" cy="9" r="1" fill="currentColor" />
+          <circle cx="9" cy="15" r="1" fill="currentColor" />
+        </svg>
+      );
+    case 'download':
+      return (
+        <svg {...shared}>
+          <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
+        </svg>
+      );
+    case 'reset':
+      return (
+        <svg {...shared}>
+          <path d="M4 10a8 8 0 1 1 2 7M4 4v6h6" />
+        </svg>
+      );
+    case 'warning':
+      return (
+        <svg {...shared}>
+          <path d="M12 3l9 17H3L12 3Z" />
+          <path d="M12 9v5M12 17h.01" />
+        </svg>
+      );
+    case 'check':
+      return (
+        <svg {...shared}>
+          <path d="M4 12l5 5L20 6" />
+        </svg>
+      );
+    case 'close':
+      return (
+        <svg {...shared}>
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      );
+    case 'seed':
+      return (
+        <svg {...shared}>
+          <circle cx="12" cy="12" r="8" />
+          <path d="M12 4v4M12 16v4M4 12h4M16 12h4" />
+        </svg>
+      );
+  }
+}
+
+export function LockedTag({ children }: { children: ReactNode }) {
+  return (
+    <span className="locked-tag">
+      <Icon name="lock" size={11} />
+      {children}
+    </span>
+  );
+}
+
+export function EmptyState({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="empty-state">
+      <div className="empty-mark">∅</div>
+      <strong>{title}</strong>
+      <p>{children}</p>
+    </div>
+  );
+}
