@@ -38,6 +38,7 @@ You will get hired. That is not the hard part.
 - **Filter rigor** narrows the eligible pool and lowers pipeline probability, but removes dirty and bureaucratic roles before they enter the room.
 - **Workplace posture**: literal execution versus political containment.
 - **Clarification posture**: passive inference versus active questioning, which is read as a challenge.
+- **Sprint focus** applies after you accept an offer: `Ship`, `Manage up`, `Lay low`, or `Document`. Focus changes incident probability, hazard mix, delivery drift, and how much suspicion a hazard produces. The JD filter goes dormant while employed; it only shapes the next search.
 - Stages run `Clean onboarding → Subtle social friction → Managerial intervention → Bureaucratic containment → Termination`.
 - Suspicion thresholds are 22 / 46 / 72 / 100. Escalation is capped at one stage per sprint; Stage 3 starts a four-sprint PIP clock.
 - **Win condition at sprint 26**: still employed at Stage 0 or 1, with at least 20 employed sprints accumulated. Resigning resets the stage but burns time.
@@ -73,7 +74,7 @@ Each document is parsed and validated with Zod, including duplicate-ID checks. T
 
 - Final state for both tracks, including the rival's counterfactual.
 - Timeline of suspicion/employment or users/MRR, launch markers, and victory thresholds.
-- **Sensitivity lab**: fixed-seed sweeps over applicant filter rigor × posture and founder discovery allocation × idea.
+- **Sensitivity lab**: fixed-seed sweeps over applicant filter rigor × posture (holding sprint focus at Ship) and founder discovery allocation × idea.
 - A recommendation derived from the two best configurations, with win rates, average stage/users, and 95% intervals.
 - Export the full run as JSON.
 

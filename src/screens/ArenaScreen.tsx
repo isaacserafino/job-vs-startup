@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Dataset, RunState } from '../domain/types';
 import {
   APPLICANT_STAGES,
+  APPLICANT_STANCES,
   FOUNDER_MRR_GOAL,
   FOUNDER_STAGES,
   FOUNDER_USER_GOAL,
@@ -15,6 +16,7 @@ import {
   previewApplicant,
   previewFounder,
   resolveSprint,
+  suggestedStance,
   type PlayerAction,
 } from '../domain/engine';
 import { channelFit, effectiveOnboarding, founderQuality, HAZARD_ORDER, jobCleanliness, jobRisk } from '../domain/metrics';
@@ -309,6 +311,13 @@ function autoPrepare(state: RunState, dataset: Dataset): RunState {
       .sort((a, b) => jobCleanliness(b) - jobCleanliness(a))[0];
     if (best) return applyPlayerAction(state, { type: 'acceptOffer', jobId: best.jd_id }, dataset);
   }
+  if (state.applicant.jobId) {
+    const job = dataset.jobs.find((candidate) => candidate.jd_id === state.applicant.jobId) ?? null;
+    const stance = suggestedStance(state.applicant, job);
+    if ((state.applicant.stance ?? 'SHIP') !== stance) {
+      return applyPlayerAction(state, { type: 'stance', value: stance }, dataset);
+    }
+  }
   return state;
 }
 
@@ -333,87 +342,112 @@ function ApplicantControls({
     .map((id) => dataset.jobs.find((candidate) => candidate.jd_id === id))
     .filter((candidate): candidate is NonNullable<typeof candidate> => Boolean(candidate));
   const pipelineChance = 0.92 - 0.7 * (actor.rigor / 100);
+  const stance = actor.stance ?? preview.stance;
+  const suggested = suggestedStance(actor, job);
+  const deliveryPrefix = preview.deliveryDrift >= 0 ? '+' : '';
 
-  return (
+  const filterControl = (label: string) => (
+    <Slider
+      label={label}
+      value={actor.rigor}
+      min={0}
+      max={100}
+      onChange={(value) => act({ type: 'rigor', value })}
+      minLabel="Volume · messy"
+      maxLabel="Selective · thin"
+      hint={
+        <>
+          Eligible pool: <strong>{preview.eligible}</strong> of {dataset.jobs.length} roles. New pipeline each
+          sprint: <strong>{formatPct(pipelineChance)}</strong>. Rigor buys cleaner rooms and fewer offers.
+        </>
+      }
+    />
+  );
+
+  const postureControls = (
     <>
-      <div className="panel">
-        <div className="panel-head">
-          <div>
-            <Eyebrow>Applicant controls</Eyebrow>
-            <h3>Filter and posture</h3>
-          </div>
-          <Chip tone="neutral">STAGE {actor.stage}</Chip>
-        </div>
+      <Segmented
+        label="Workplace posture"
+        value={actor.posture}
+        columns={2}
+        onChange={(value) => act({ type: 'posture', value })}
+        options={[
+          { value: 'LITERAL', label: 'Literal', hint: 'Answer the actual question. Ship the actual ticket.' },
+          { value: 'CONTAINMENT', label: 'Containment', hint: 'Assume every meeting is political weather.' },
+        ]}
+      />
 
-        <Slider
-          label="JD filter rigor"
-          value={actor.rigor}
-          min={0}
-          max={100}
-          onChange={(value) => act({ type: 'rigor', value })}
-          minLabel="Volume · messy"
-          maxLabel="Selective · thin"
-          hint={
-            <>
-              Eligible pool: <strong>{preview.eligible}</strong> of {dataset.jobs.length} roles. New pipeline each
-              sprint: <strong>{formatPct(pipelineChance)}</strong>. Rigor buys cleaner rooms and fewer offers.
-            </>
-          }
-        />
+      <Segmented
+        label="Clarification posture"
+        value={actor.probing}
+        columns={2}
+        onChange={(value) => act({ type: 'probing', value })}
+        options={[
+          { value: 'PASSIVE', label: 'Passive', hint: 'Read the room. Say less. Let ambiguity resolve itself.' },
+          { value: 'ACTIVE', label: 'Active', hint: 'Ask what they mean. This is interpreted as a challenge.' },
+        ]}
+      />
+    </>
+  );
 
-        <Segmented
-          label="Workplace posture"
-          value={actor.posture}
-          columns={2}
-          onChange={(value) => act({ type: 'posture', value })}
-          options={[
-            { value: 'LITERAL', label: 'Literal', hint: 'Answer the actual question. Ship the actual ticket.' },
-            { value: 'CONTAINMENT', label: 'Containment', hint: 'Assume every meeting is political weather.' },
-          ]}
-        />
-
-        <Segmented
-          label="Clarification posture"
-          value={actor.probing}
-          columns={2}
-          onChange={(value) => act({ type: 'probing', value })}
-          options={[
-            { value: 'PASSIVE', label: 'Passive', hint: 'Read the room. Say less. Let ambiguity resolve itself.' },
-            { value: 'ACTIVE', label: 'Active', hint: 'Ask what they mean. This is interpreted as a challenge.' },
-          ]}
-        />
-
-        <div className="strategy-readout">
-          <div>
-            <span className="mono-label">HAZARD CHANCE</span>
-            <strong>{formatPct(preview.hazardChance)}</strong>
-          </div>
-          <div>
-            <span className="mono-label">NATURAL DECAY</span>
-            <strong>{preview.decay.toFixed(1)}</strong>
-          </div>
-          <div>
-            <span className="mono-label">PROJECTED STAGE</span>
-            <strong>{preview.projectedStage}</strong>
-          </div>
-        </div>
-      </div>
-
-      {job ? (
+  if (job) {
+    return (
+      <>
         <div className="panel">
           <div className="panel-head">
             <div>
               <Eyebrow>Current role</Eyebrow>
-              <h3>Inside the building</h3>
+              <h3>Sprint focus</h3>
             </div>
-            <Chip tone={jobRisk(job) > 0.6 ? 'bad' : jobRisk(job) > 0.42 ? 'warn' : 'good'}>
-              {preview.band}
-            </Chip>
+            <Chip tone={jobRisk(job) > 0.6 ? 'bad' : jobRisk(job) > 0.42 ? 'warn' : 'good'}>{preview.band}</Chip>
           </div>
           <JobCard job={job} mode="dossier" />
+
+          <Segmented
+            label="How the next two weeks are spent"
+            value={stance}
+            columns={2}
+            onChange={(value) => act({ type: 'stance', value })}
+            options={APPLICANT_STANCES.map((entry) => ({
+              value: entry.value,
+              label: entry.label,
+              hint: entry.hint,
+            }))}
+          />
+
+          <p className="field-note">
+            Focus applies to the next resolved sprint. Delivery buys tolerance; suspicion still escalates.
+            {suggested !== stance && (
+              <>
+                {' '}
+                <button type="button" className="text-button" onClick={() => act({ type: 'stance', value: suggested })}>
+                  Use suggested focus: {APPLICANT_STANCES.find((entry) => entry.value === suggested)?.label ?? suggested}
+                </button>
+              </>
+            )}
+          </p>
+
+          <div className="strategy-readout">
+            <div>
+              <span className="mono-label">INCIDENT CHANCE</span>
+              <strong>{formatPct(preview.hazardChance)}</strong>
+            </div>
+            <div>
+              <span className="mono-label">DELIVERY / SPRINT</span>
+              <strong>
+                {deliveryPrefix}
+                {preview.deliveryDrift.toFixed(1)}
+              </strong>
+            </div>
+            <div>
+              <span className="mono-label">SUSPICION GAIN</span>
+              <strong>×{preview.suspicionScale.toFixed(2)}</strong>
+            </div>
+          </div>
+
           <div className="current-role-foot">
             <span className="mono-label">
-              EMPLOYED {actor.employedSprints} SPRINTS · MINIMUM {MIN_TENURE_SPRINTS}
+              EMPLOYED {actor.employedSprints} SPRINT{actor.employedSprints === 1 ? '' : 'S'} · MINIMUM {MIN_TENURE_SPRINTS}
             </span>
             {confirmResign ? (
               <span className="confirm-row">
@@ -439,33 +473,84 @@ function ApplicantControls({
             )}
           </div>
         </div>
-      ) : (
+
         <div className="panel">
           <div className="panel-head">
             <div>
-              <Eyebrow>Search pipeline</Eyebrow>
-              <h3>{offers.length ? `${offers.length} offer${offers.length === 1 ? '' : 's'} on the table` : 'No offers this sprint'}</h3>
+              <Eyebrow>Conduct and search</Eyebrow>
+              <h3>How you handle the room</h3>
             </div>
-            <Chip tone={offers.length ? 'accent' : 'warn'}>{offers.length} LIVE</Chip>
+            <Chip tone="neutral">FILTER STANDBY</Chip>
           </div>
-          {offers.length === 0 ? (
-            <EmptyState title="The pipeline returned nothing.">
-              A narrow filter is not free. Resolve the sprint to reroll the pipeline, or lower rigor so more roles
-              reach you. Every offer is a two-week commitment.
-            </EmptyState>
-          ) : (
-            <div className="offer-list">
-              {offers.map((offer) => (
-                <JobCard key={offer.jd_id} job={offer} onAccept={(id) => act({ type: 'acceptOffer', jobId: id })} />
-              ))}
-            </div>
-          )}
+
+          {postureControls}
+
           <p className="field-note">
-            Offer discovery is probabilistically favoured toward high-bureaucracy roles at low rigor. The filter is
-            the only lever between you and the room.
+            Posture still governs hazards inside this job. The JD filter is dormant until you resign; it shapes the
+            next pipeline, not this one.
           </p>
+
+          {filterControl('JD filter rigor (next search)')}
         </div>
-      )}
+      </>
+    );
+  }
+
+  return (
+    <>
+      <div className="panel">
+        <div className="panel-head">
+          <div>
+            <Eyebrow>Applicant controls</Eyebrow>
+            <h3>Filter and posture</h3>
+          </div>
+          <Chip tone="neutral">STAGE {actor.stage}</Chip>
+        </div>
+
+        {filterControl('JD filter rigor')}
+        {postureControls}
+
+        <div className="strategy-readout">
+          <div>
+            <span className="mono-label">ELIGIBLE POOL</span>
+            <strong>{preview.eligible}</strong>
+          </div>
+          <div>
+            <span className="mono-label">PIPELINE CHANCE</span>
+            <strong>{formatPct(pipelineChance)}</strong>
+          </div>
+          <div>
+            <span className="mono-label">OFFERS LIVE</span>
+            <strong>{offers.length}</strong>
+          </div>
+        </div>
+      </div>
+
+      <div className="panel">
+        <div className="panel-head">
+          <div>
+            <Eyebrow>Search pipeline</Eyebrow>
+            <h3>{offers.length ? `${offers.length} offer${offers.length === 1 ? '' : 's'} on the table` : 'No offers this sprint'}</h3>
+          </div>
+          <Chip tone={offers.length ? 'accent' : 'warn'}>{offers.length} LIVE</Chip>
+        </div>
+        {offers.length === 0 ? (
+          <EmptyState title="The pipeline returned nothing.">
+            A narrow filter is not free. Resolve the sprint to reroll the pipeline, or lower rigor so more roles
+            reach you. Every offer is a two-week commitment.
+          </EmptyState>
+        ) : (
+          <div className="offer-list">
+            {offers.map((offer) => (
+              <JobCard key={offer.jd_id} job={offer} onAccept={(id) => act({ type: 'acceptOffer', jobId: id })} />
+            ))}
+          </div>
+        )}
+        <p className="field-note">
+          Offer discovery is probabilistically favoured toward high-bureaucracy roles at low rigor. The filter is
+          the only lever between you and the room.
+        </p>
+      </div>
     </>
   );
 }

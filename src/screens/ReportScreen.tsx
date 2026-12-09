@@ -156,9 +156,10 @@ export function ReportScreen({
               <Stat label="Hazards logged" value={Object.values(run.applicant.hazardCounts).reduce((sum, value) => sum + value, 0)} sub="organisational, not technical" tone="amber" />
             </div>
             <div className="final-track-note">
-              <span className="mono-label">FILTER / POSTURE</span>
+              <span className="mono-label">FILTER / POSTURE / FOCUS</span>
               <span>
-                {run.applicant.rigor}% rigor · {run.applicant.posture.toLowerCase()} · {run.applicant.probing.toLowerCase()}
+                {run.applicant.rigor}% rigor · {run.applicant.posture.toLowerCase()} ·{' '}
+                {run.applicant.probing.toLowerCase()} · {(run.applicant.stance ?? 'SHIP').toLowerCase().replaceAll('_', ' ')}
               </span>
             </div>
             {playerApplicant && <span className="player-flag">YOUR RUN</span>}
@@ -235,7 +236,8 @@ export function ReportScreen({
           <p>
             A single run is an anecdote. This sweep replays both tracks across the decision surface: filter rigor ×
             workplace posture for the applicant, discovery allocation × product for the founder. Every cell uses the
-            same seeds, so differences are policy, not luck.
+            same seeds, so differences are policy, not luck. Applicant cells hold sprint focus at Ship, so the surface
+            measures the search and conduct levers, not the post-hire stance.
           </p>
           <Callout tone={sensitivity?.recommendation.favored === 'FOUNDER' ? 'warn' : 'neutral'} title="How to read the matrix">
             Dark cells are hostile. Bright cells are survivable. The report is not advice; it is the shape of this

@@ -1,5 +1,6 @@
 import type {
   ApplicantActor,
+  ApplicantStance,
   Calibration,
   Dataset,
   FounderActor,
@@ -65,6 +66,7 @@ export type PlayerAction =
   | { type: 'rigor'; value: number }
   | { type: 'probing'; value: Probing }
   | { type: 'posture'; value: Posture }
+  | { type: 'stance'; value: ApplicantStance }
   | { type: 'allocation'; key: keyof FounderAllocation; value: number }
   | { type: 'allocationPreset'; value: FounderAllocation }
   | { type: 'acceptOffer'; jobId: string }
@@ -74,6 +76,71 @@ export type PlayerAction =
   | { type: 'recruitPartner' };
 
 const OPPOSITE: Record<Track, Track> = { APPLICANT: 'FOUNDER', FOUNDER: 'APPLICANT' };
+
+interface StanceModifier {
+  /** Multiplier on the chance any incident happens this sprint. */
+  hazardChance: number;
+  /** Multiplier on the severity of incidents that do happen. */
+  hazardScale: number;
+  /** Delivery capital gained or lost by spending the sprint this way. */
+  deliveryGain: number;
+  /** Multiplier on suspicion gained from hazards. */
+  suspicionScale: number;
+  /** Multiplier on status-threat hazard weight. */
+  statusThreat: number;
+  /** Multiplier on literal-trap and backchannel hazard weights. */
+  trap: number;
+}
+
+const STANCE_MODIFIERS: Record<ApplicantStance, StanceModifier> = {
+  SHIP: {
+    hazardChance: 1,
+    hazardScale: 1,
+    deliveryGain: 0,
+    suspicionScale: 1,
+    statusThreat: 1,
+    trap: 1,
+  },
+  MANAGE_UP: {
+    hazardChance: 0.94,
+    hazardScale: 0.95,
+    deliveryGain: 0,
+    suspicionScale: 0.82,
+    statusThreat: 1.3,
+    trap: 1.05,
+  },
+  LAY_LOW: {
+    hazardChance: 0.64,
+    hazardScale: 0.9,
+    deliveryGain: -3.5,
+    suspicionScale: 1,
+    statusThreat: 1.15,
+    trap: 1,
+  },
+  DOCUMENT: {
+    hazardChance: 1.04,
+    hazardScale: 1,
+    deliveryGain: 1.5,
+    suspicionScale: 1,
+    statusThreat: 1,
+    trap: 0.45,
+  },
+};
+
+function stanceOf(actor: ApplicantActor): ApplicantStance {
+  return actor.stance ?? 'SHIP';
+}
+
+/** Sensible autopilot focus for the current role. Not optimal, just coherent. */
+export function suggestedStance(actor: ApplicantActor, job: JobDescription | null): ApplicantStance {
+  if (!job) return stanceOf(actor);
+  if (actor.stage >= 3 || actor.suspicion >= 72) return 'LAY_LOW';
+  if (actor.delivery < 28) return 'SHIP';
+  if (job.lead_bait_switch_flag || job.soft_skill_keyword_density >= 0.72) return 'DOCUMENT';
+  if (actor.suspicion >= 46) return 'MANAGE_UP';
+  return 'SHIP';
+}
+
 
 type Emit = (event: Omit<SimEvent, 'id'>) => void;
 
@@ -90,6 +157,7 @@ function freshApplicant(): ApplicantActor {
     rigor: 55,
     probing: 'PASSIVE',
     posture: 'LITERAL',
+    stance: 'SHIP',
     hazardCounts: {
       STATUS_THREAT: 0,
       SHADOW_SUPERIOR: 0,
@@ -272,6 +340,10 @@ function hazardWeightsFor(
     LITERAL_COMPLIANCE_TRAP: 0.8 + 1.8 * soft + 0.8 * bureaucracy,
     BACKCHANNEL_AMBUSH: 0.4 + 2.0 * soft + 1.6 * fake + (actor.probing === 'ACTIVE' ? 1.2 : 0),
   };
+  const stance = STANCE_MODIFIERS[stanceOf(actor)];
+  raw.STATUS_THREAT *= stance.statusThreat;
+  raw.LITERAL_COMPLIANCE_TRAP *= stance.trap;
+  raw.BACKCHANNEL_AMBUSH *= stance.trap;
 
   return HAZARD_ORDER.map((kind) => ({
     item: kind,
@@ -313,10 +385,11 @@ function stepApplicant(
   }
 
   actor.employedSprints += 1;
+  const stance = STANCE_MODIFIERS[stanceOf(actor)];
   const risk = jobRisk(job);
-  const riskP = clamp(0.55 + 0.4 * risk + actor.stage * 0.03, 0, 0.95);
-  const secondP = clamp(0.08 + 0.25 * risk + actor.stage * 0.02, 0, 0.6);
-  const thirdP = clamp(0.02 + 0.1 * risk, 0, 0.3);
+  const riskP = clamp((0.55 + 0.4 * risk + actor.stage * 0.03) * stance.hazardChance, 0, 0.95);
+  const secondP = clamp((0.08 + 0.25 * risk + actor.stage * 0.02) * stance.hazardChance, 0, 0.6);
+  const thirdP = clamp((0.02 + 0.1 * risk) * stance.hazardChance, 0, 0.3);
   const hazardCount = (rng.chance(riskP) ? 1 : 0) + (rng.chance(secondP) ? 1 : 0) + (rng.chance(thirdP) ? 1 : 0);
 
   let gained = 0;
@@ -324,7 +397,7 @@ function stepApplicant(
     const kind = rng.weighted(hazardWeightsFor(job, actor, calibration));
     const severity = rng.range(0.65, 1.45);
     const base = 6 + 15 * risk;
-    const delta = base * severity * hazardMultipliers(kind, actor.posture, actor.probing, actor.delivery);
+    const delta = base * severity * hazardMultipliers(kind, actor.posture, actor.probing, actor.delivery) * stance.hazardScale;
     gained += delta;
     actor.hazardCounts[kind] += 1;
     if (!quiet) {
@@ -340,6 +413,8 @@ function stepApplicant(
       });
     }
   }
+
+  gained *= stance.suspicionScale;
 
   // Organisational weather: reorgs, skip-level changes, and budget panics do
   // not check whether you personally shipped clean code.
@@ -366,7 +441,9 @@ function stepApplicant(
   const net = gained - decay;
   actor.suspicion = clamp(actor.suspicion + net, 0, 100);
   actor.delivery = clamp(
-    actor.delivery + (actor.posture === 'LITERAL' ? 9.5 : 3.5) * (1 - actor.stage * 0.06),
+    actor.delivery +
+      (actor.posture === 'LITERAL' ? 9.5 : 3.5) * (1 - actor.stage * 0.06) +
+      stance.deliveryGain,
     0,
     100,
   );
@@ -865,13 +942,17 @@ export function applyPlayerAction(state: RunState, action: PlayerAction, dataset
       case 'posture':
         actor.posture = action.value;
         return next;
+      case 'stance':
+        actor.stance = action.value;
+        return next;
       case 'acceptOffer': {
         if (actor.jobId || !actor.offers.includes(action.jobId)) return state;
         const job = dataset.jobs.find((candidate) => candidate.jd_id === action.jobId);
         if (!job) return state;
         actor.jobId = job.jd_id;
         actor.offers = [];
-        actor.lastNote = `Employed at ${job.company_name ?? 'the company'}. Watch the org chart, not the code.`;
+        actor.stance = 'SHIP';
+        actor.lastNote = `Employed at ${job.company_name ?? 'the company'}. Choose how to spend the next sprint.`;
         pushEvent(next, {
           id: `${next.sprint}-accept`,
           sprint: next.sprint,
@@ -895,6 +976,7 @@ export function applyPlayerAction(state: RunState, action: PlayerAction, dataset
         actor.stage = 0;
         actor.suspicion = 8;
         actor.delivery = 0;
+        actor.stance = 'SHIP';
         actor.pipSprintsLeft = null;
         actor.stageSprints = 0;
         actor.lastNote = 'Voluntarily unemployed. The filter is back in charge.';
@@ -1157,11 +1239,16 @@ export interface ApplicantPreview {
   offered: number;
   eligible: number;
   projectedStage: number;
+  stance: ApplicantStance;
+  deliveryDrift: number;
+  suspicionScale: number;
+  hazardScale: number;
 }
 
 export function previewApplicant(state: RunState, dataset: Dataset): ApplicantPreview {
   const actor = state.applicant;
   const job = actor.jobId ? dataset.jobs.find((candidate) => candidate.jd_id === actor.jobId) ?? null : null;
+  const stance = stanceOf(actor);
   if (!job) {
     return {
       employed: false,
@@ -1173,12 +1260,20 @@ export function previewApplicant(state: RunState, dataset: Dataset): ApplicantPr
       offered: actor.offers.length,
       eligible: eligibleJobs(dataset, actor.rigor).length,
       projectedStage: actor.stage,
+      stance,
+      deliveryDrift: 0,
+      suspicionScale: 1,
+      hazardScale: 1,
     };
   }
   const risk = jobRisk(job);
-  const hazardChance = clamp(0.55 + 0.4 * risk + actor.stage * 0.03, 0, 0.95);
+  const modifiers = STANCE_MODIFIERS[stance];
+  const baseHazard = 0.55 + 0.4 * risk + actor.stage * 0.03;
+  const hazardChance = clamp(baseHazard * modifiers.hazardChance, 0, 0.97);
   const decay =
     2.2 + 3.2 * job.tech_vs_bureaucracy_ratio + (actor.posture === 'LITERAL' ? 0.3 : 0.9) + actor.delivery * 0.012;
+  const deliveryDrift =
+    (actor.posture === 'LITERAL' ? 9.5 : 3.5) * (1 - actor.stage * 0.06) + modifiers.deliveryGain;
   return {
     employed: true,
     job,
@@ -1189,6 +1284,10 @@ export function previewApplicant(state: RunState, dataset: Dataset): ApplicantPr
     offered: 0,
     eligible: eligibleJobs(dataset, actor.rigor).length,
     projectedStage: actor.stage,
+    stance,
+    deliveryDrift,
+    suspicionScale: modifiers.suspicionScale,
+    hazardScale: modifiers.hazardScale,
   };
 }
 
@@ -1270,6 +1369,12 @@ function autoPlayerChoice(state: RunState, dataset: Dataset): RunState {
       .filter((job): job is JobDescription => Boolean(job))
       .sort((a, b) => jobCleanliness(b) - jobCleanliness(a))[0];
     if (best) next = applyPlayerAction(next, { type: 'acceptOffer', jobId: best.jd_id }, dataset);
+  } else if (next.applicant.jobId) {
+    const job = dataset.jobs.find((candidate) => candidate.jd_id === next.applicant.jobId) ?? null;
+    const stance = suggestedStance(next.applicant, job);
+    if (stanceOf(next.applicant) !== stance) {
+      next = applyPlayerAction(next, { type: 'stance', value: stance }, dataset);
+    }
   }
   return next;
 }
@@ -1292,6 +1397,7 @@ export interface SimPolicy {
     rigor: number;
     posture: Posture;
     probing: Probing;
+    stance?: ApplicantStance;
     pickJob?: (offers: JobDescription[]) => JobDescription | null;
   };
   founder?: {
@@ -1318,6 +1424,9 @@ export function simulateRun(
     state = applyPlayerAction(state, { type: 'rigor', value: policy.applicant.rigor }, dataset);
     state = applyPlayerAction(state, { type: 'posture', value: policy.applicant.posture }, dataset);
     state = applyPlayerAction(state, { type: 'probing', value: policy.applicant.probing }, dataset);
+    if (policy.applicant.stance) {
+      state = applyPlayerAction(state, { type: 'stance', value: policy.applicant.stance }, dataset);
+    }
   }
   if (startTrack === 'FOUNDER' && policy.founder) {
     const ideaId = policy.founder.ideaId ?? [...dataset.ideas].sort((a, b) => ideaScore(b) - ideaScore(a))[0]?.idea_id;
@@ -1335,6 +1444,9 @@ export function simulateRun(
           ? policy.applicant.pickJob(offered)
           : [...offered].sort((a, b) => jobCleanliness(b) - jobCleanliness(a))[0] ?? null;
         if (pick) state = applyPlayerAction(state, { type: 'acceptOffer', jobId: pick.jd_id }, dataset);
+        if (pick && policy.applicant.stance) {
+          state = applyPlayerAction(state, { type: 'stance', value: policy.applicant.stance }, dataset);
+        }
       }
     }
 

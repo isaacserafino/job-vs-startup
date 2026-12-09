@@ -88,6 +88,8 @@ export interface FounderAllocation {
   outreach: number;
 }
 
+export type ApplicantStance = 'SHIP' | 'MANAGE_UP' | 'LAY_LOW' | 'DOCUMENT';
+
 export interface ApplicantActor {
   kind: 'APPLICANT';
   stage: number;
@@ -100,6 +102,8 @@ export interface ApplicantActor {
   rigor: number;
   probing: Probing;
   posture: Posture;
+  /** How the current two-week sprint is spent while employed. */
+  stance: ApplicantStance;
   hazardCounts: Record<HazardKind, number>;
   stageSprints: number;
   pipSprintsLeft: number | null;
@@ -279,6 +283,33 @@ export const APPLICANT_STAGES = [
     short: 'FIRED',
   },
 ] as const;
+
+export const APPLICANT_STANCES: Array<{
+  value: ApplicantStance;
+  label: string;
+  hint: string;
+}> = [
+  {
+    value: 'SHIP',
+    label: 'Ship',
+    hint: 'Do the actual job. Delivery rises; visibility cuts both ways.',
+  },
+  {
+    value: 'MANAGE_UP',
+    label: 'Manage up',
+    hint: 'Absorb the narrative. Less suspicion, more status threat.',
+  },
+  {
+    value: 'LAY_LOW',
+    label: 'Lay low',
+    hint: 'Low surface area. Fewer incidents, slower delivery.',
+  },
+  {
+    value: 'DOCUMENT',
+    label: 'Document',
+    hint: 'Paper trail. Blunts compliance traps and backchannel ambushes.',
+  },
+];
 
 export const FOUNDER_STAGES = [
   {
