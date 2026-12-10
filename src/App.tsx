@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import type { Dataset, RunState, Track } from './domain/types';
 import { createRun } from './domain/engine';
 import { loadDataset, saveDataset, loadRun, saveRun, clearRun } from './state/persistence';
@@ -230,6 +231,7 @@ export default function App() {
         <span>Local-first · no backend · no telemetry</span>
         <span className="mono-label">DETERMINISTIC SEEDED REPLAY · 26 SPRINTS</span>
       </footer>
+      <Analytics />
     </div>
   );
 }
