@@ -264,6 +264,29 @@ a {
   color: var(--dim);
 }
 
+.sound-toggle {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  color: var(--muted);
+}
+
+.sound-toggle.is-active {
+  border-color: rgba(199, 242, 79, 0.42);
+  color: var(--lime);
+}
+
+.app-install {
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.app-install-label {
+  letter-spacing: 0.08em;
+}
+
 .app-footer {
   display: flex;
   justify-content: space-between;
@@ -1092,11 +1115,17 @@ a {
 }
 
 .stage-ladder.is-compact .stage-name {
-  color: var(--dim);
+  color: var(--muted);
   font-family: var(--mono);
   font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+/* Compact ladders are reference previews, not live state. Keep their labels
+   legible instead of multiplying an already-muted color by row opacity. */
+.stage-ladder.is-compact .stage-row.is-future {
+  opacity: 0.82;
 }
 
 .callout {
@@ -1313,6 +1342,349 @@ a {
   color: var(--muted);
   font-size: 12px;
   line-height: 1.6;
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Schematics and track glyphs                                               */
+/* -------------------------------------------------------------------------- */
+
+.hero-schematic {
+  position: relative;
+  margin: 0;
+  padding: 14px 14px 10px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background:
+    linear-gradient(150deg, rgba(111, 216, 200, 0.045), transparent 46%),
+    var(--bg-soft);
+}
+
+.hero-schematic::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    180deg,
+    transparent 0,
+    transparent 3px,
+    rgba(255, 255, 255, 0.018) 4px
+  );
+}
+
+.schematic-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.hero-schematic svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.schematic-grid line {
+  stroke: rgba(255, 255, 255, 0.055);
+  stroke-width: 1;
+}
+
+.schematic-divider {
+  stroke: var(--line-bright);
+  stroke-dasharray: 3 7;
+}
+
+.schematic-label,
+.schematic-caption,
+.schematic-micro,
+.schematic-node-label {
+  font-family: var(--mono);
+}
+
+.schematic-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+}
+
+.schematic-label-a {
+  fill: var(--lime);
+}
+
+.schematic-label-b {
+  fill: var(--cyan);
+}
+
+.schematic-caption {
+  fill: var(--dim);
+  font-size: 9px;
+  letter-spacing: 0.15em;
+}
+
+.schematic-node-label {
+  fill: var(--muted);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+}
+
+.schematic-rail {
+  fill: none;
+  stroke: var(--line-bright);
+  stroke-width: 2;
+}
+
+.schematic-flow {
+  fill: none;
+  stroke: var(--lime);
+  stroke-width: 1.6;
+  stroke-dasharray: 2 9;
+  animation: dash-flow 6s linear infinite;
+}
+
+.schematic-flow.is-b {
+  stroke: var(--cyan);
+  animation-duration: 8s;
+}
+
+.schematic-flow.is-market {
+  stroke: var(--amber);
+  opacity: 0.72;
+  animation-duration: 10s;
+}
+
+.schematic-node > circle:first-child {
+  fill: var(--panel-2);
+  stroke: var(--line-bright);
+  stroke-width: 1.5;
+}
+
+.schematic-node.is-hot > circle:first-child {
+  stroke: var(--amber);
+}
+
+.schematic-node-core {
+  fill: var(--lime);
+  animation: schematic-pulse 3.6s ease-in-out infinite;
+}
+
+.schematic-node.is-hot .schematic-node-core {
+  fill: var(--amber);
+}
+
+.schematic-hazard-line {
+  fill: none;
+  stroke: var(--amber);
+  stroke-width: 1;
+  stroke-dasharray: 2 5;
+  opacity: 0.72;
+}
+
+.schematic-hazard-line.is-bad {
+  stroke: var(--red);
+}
+
+.schematic-hazard-dot {
+  fill: var(--amber);
+}
+
+.schematic-hazard-dot.is-bad {
+  fill: var(--red);
+}
+
+.schematic-hazard-dot.is-muted {
+  fill: var(--dim);
+}
+
+.schematic-micro {
+  fill: var(--dim);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+}
+
+.schematic-product {
+  fill: var(--panel-2);
+  stroke: var(--lime);
+  stroke-width: 1.6;
+}
+
+.schematic-trajectory {
+  fill: none;
+  stroke: var(--line-bright);
+  stroke-width: 1;
+}
+
+.schematic-market {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1;
+  stroke-dasharray: 2 6;
+}
+
+.schematic-user {
+  fill: var(--cyan);
+  animation: user-blink 5s ease-in-out infinite;
+}
+
+.schematic-users-node {
+  fill: var(--cyan-dim);
+  stroke: var(--cyan);
+  stroke-width: 1.4;
+}
+
+.schematic-users-core {
+  fill: var(--cyan);
+}
+
+.track-glyph {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 16px;
+  border: 1px solid var(--line-soft);
+  background: rgba(9, 11, 10, 0.28);
+}
+
+.glyph-grid line {
+  stroke: rgba(255, 255, 255, 0.05);
+  stroke-width: 1;
+}
+
+.glyph-you,
+.glyph-product {
+  fill: var(--lime-dim);
+  stroke: var(--lime);
+  stroke-width: 1.5;
+}
+
+.glyph-product {
+  fill: var(--cyan-dim);
+  stroke: var(--cyan);
+}
+
+.glyph-node {
+  fill: var(--panel-2);
+  stroke: var(--line-bright);
+  stroke-width: 1.2;
+}
+
+.glyph-node.is-bad {
+  fill: var(--red-dim);
+  stroke: var(--red);
+}
+
+.glyph-label,
+.glyph-micro {
+  font-family: var(--mono);
+}
+
+.glyph-label {
+  fill: var(--text-soft);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+}
+
+.glyph-micro {
+  fill: var(--dim);
+  font-size: 8.5px;
+  letter-spacing: 0.1em;
+}
+
+.glyph-line {
+  fill: none;
+  stroke: var(--line-bright);
+  stroke-width: 1.2;
+}
+
+.glyph-line.is-cyan {
+  stroke: var(--cyan);
+  opacity: 0.75;
+}
+
+.glyph-hazard {
+  fill: none;
+  stroke: var(--amber);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+  opacity: 0.8;
+}
+
+.glyph-dot {
+  fill: var(--dim);
+}
+
+.glyph-dot.is-hot {
+  fill: var(--amber);
+}
+
+.glyph-dot.is-bad {
+  fill: var(--red);
+}
+
+.glyph-user {
+  fill: var(--cyan);
+  opacity: 0.7;
+  animation: user-blink 5s ease-in-out infinite;
+}
+
+.glyph-user.is-muted {
+  fill: var(--dim);
+  opacity: 0.4;
+}
+
+.track-card:hover .glyph-hazard,
+.track-card.is-selected .glyph-hazard {
+  animation: dash-flow 5s linear infinite;
+}
+
+@keyframes dash-flow {
+  to {
+    stroke-dashoffset: -80;
+  }
+}
+
+@keyframes schematic-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes user-blink {
+  0%,
+  100% {
+    opacity: 0.32;
+  }
+  46%,
+  56% {
+    opacity: 1;
+  }
+}
+
+@keyframes event-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tick-pulse {
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+    box-shadow: 0 0 12px rgba(199, 242, 79, 0.55);
+  }
 }
 
 .setup-section {
@@ -1835,6 +2207,7 @@ a {
 .sprint-tick.is-current {
   background: var(--lime);
   box-shadow: 0 0 8px rgba(199, 242, 79, 0.4);
+  animation: tick-pulse 1.8s ease-in-out infinite;
 }
 
 .arena-status {
@@ -2392,6 +2765,7 @@ a {
   display: grid;
   grid-template-columns: 46px minmax(0, 1fr);
   border-bottom: 1px solid var(--line-soft);
+  animation: event-in 260ms var(--ease) both;
 }
 
 .event:last-child {
@@ -3408,6 +3782,10 @@ a {
     grid-template-columns: 1fr 1fr;
   }
 
+  .hero-schematic {
+    grid-column: 1 / -1;
+  }
+
   .config-grid,
   .report-hero,
   .data-hero,
@@ -3480,6 +3858,10 @@ a {
   }
 
   .app-meta .chip {
+    display: none;
+  }
+
+  .app-install-label {
     display: none;
   }
 

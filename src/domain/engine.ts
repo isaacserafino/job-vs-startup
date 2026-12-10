@@ -769,7 +769,7 @@ function applicantOutcome(actor: ApplicantActor, sprint: number): RunOutcome | n
       title: clean ? 'SURVIVED, CLEAN.' : 'SURVIVED, WITH FRICTION.',
       headline: clean ? 'One year. Stage zero. No notes.' : 'One year. Irritation on record. Salary also on record.',
       detail: clean
-        ? 'A full year at Stage 0 or better. You found an organisation where the org chart and the power structure were the same document.'
+        ? 'A full year at Stage 0 or better. You found an organization where the org chart and the power structure were the same document.'
         : 'You reached sprint 26 at Stage 1. Coworkers are vaguely annoyed; nobody has escalated. This is the realistic win condition.',
       sprint,
       playerTrack: 'APPLICANT',
@@ -881,7 +881,7 @@ export function createRun(config: RunConfig, dataset: Dataset): RunState {
     config.playerTrack === 'APPLICANT'
       ? {
           title: 'Applicant track opened',
-          body: 'You have a clean resume and a solved technical interview. The simulation begins after the offer. The hazards are organisational.',
+          body: 'You have a clean resume and a solved technical interview. The simulation begins after the offer. The hazards are organizational.',
         }
       : {
           title: 'Founder track opened',

@@ -1,6 +1,6 @@
 /**
  * Core domain types for the Asymmetric Fit & Friction Simulator.
- * All simulation state is plain, serialisable data. The engine is pure.
+ * All simulation state is plain, serializable data. The engine is pure.
  */
 
 export type Track = 'APPLICANT' | 'FOUNDER';

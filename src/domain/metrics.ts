@@ -57,7 +57,7 @@ export function calibrateWorkHistory(history: WorkHistoryEntry[]): Calibration {
 
   const note = dominant
     ? `${Math.round(hazardShare[dominant] * 100)}% of your recorded roles encountered ${dominant.replaceAll('_', ' ').toLowerCase()}. That hazard is weighted up in this run.`
-    : 'No historical hazards recorded. The simulation falls back to baseline organisational physics.';
+    : 'No historical hazards recorded. The simulation falls back to baseline organizational physics.';
 
   return { sampleSize, techFirstShare, hazardWeights, hazardShare, dominantHazard: dominant, note };
 }

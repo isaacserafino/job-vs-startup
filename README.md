@@ -15,6 +15,12 @@ Open the URL Vite prints (usually `http://localhost:5173`).
 
 There is no backend, no account, and no telemetry. Datasets and the active run live in `localStorage`; nothing leaves the browser.
 
+### Install and offline
+
+The production build is a Progressive Web App: it ships a manifest, local icons, and an app-shell service worker. Use the browser's install action (or the **Install** button when the browser offers it) to add it to a home screen or desktop. After the first production visit, the shell and hashed assets are cached locally for offline use.
+
+Sound is **off by default**. Use the speaker button in the header to enable subtle synthesized interface cues; the preference stays local.
+
 ```bash
 npm run build      # typecheck + production build into dist/
 npm run preview    # serve the production build
@@ -47,7 +53,7 @@ You will get hired. That is not the hard part.
 
 You will ship the product. That is not the hard part.
 
-- Choose one startup idea from the dataset. Each idea has a channel fit, problem clarity, monetisation, and a fixed market-luck multiplier for the seed.
+- Choose one startup idea from the dataset. Each idea has a channel fit, problem clarity, monetization, and a fixed market-luck multiplier for the seed.
 - Build to at least 50%, then launch explicitly. Launch timing is a decision, not a checkpoint.
 - After launch, split each sprint between **core quality**, **onboarding**, **passive discovery**, and **outreach**:
   - Core and onboarding are maintenance assets. Starve them and churn rises.
@@ -58,13 +64,13 @@ You will ship the product. That is not the hard part.
 
 ### What is deliberately out of scope
 
-Per the original brief: no burn, runway, fundraising, or unit-economics modelling; no cards, gacha, or loot; no soft-skill upgrades; no career pivots. The game is about structural fit and friction, not financial planning.
+Per the original brief: no burn, runway, fundraising, or unit-economics modeling; no cards, gacha, or loot; no soft-skill upgrades; no career pivots. The game is about structural fit and friction, not financial planning.
 
 ## Data room
 
 The **Data** screen edits the three JSON corpora:
 
-- `work_history` — calibrates the five organisational hazard weights.
+- `work_history` — calibrates the five organizational hazard weights.
 - `job_descriptions` — the applicant decision surface.
 - `startup_ideas` — the founder decision surface.
 
@@ -86,17 +92,21 @@ The report is descriptive, not prescriptive: it shows the shape of this dataset'
 src/
   domain/        pure simulation: types, RNG, schemas, metrics, engine,
                  narrative banks, sensitivity sweeps
-  components/    shared UI, cards, feed, charts, heatmap
+  components/    shared UI, cards, feed, charts, heatmap, SVG schematics
   screens/       Setup, Arena, Report, Data
   state/         localStorage persistence
-  lib/           formatting helpers
+  lib/           formatting helpers and synthesized sound
   App.tsx        view routing and run lifecycle
   styles.css     the entire visual system
+public/
+  icons/         PWA and touch icons
+  sw.js          app-shell service worker
+  manifest.webmanifest
 scripts/
   tune.ts        headless policy sweep used to calibrate the corpus
 ```
 
-React 19 + TypeScript + Vite. Plain CSS, no external fonts or assets. The simulation core is deterministic and serializable, so it can be batch-run headlessly without the UI.
+React 19 + TypeScript + Vite. Plain CSS, no external fonts, and no network assets; illustrations are inline SVG and sound is synthesized with the Web Audio API. The simulation core is deterministic and serializable, so it can be batch-run headlessly without the UI.
 
 ## Reset
 

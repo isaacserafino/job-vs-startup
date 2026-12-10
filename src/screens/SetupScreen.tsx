@@ -4,6 +4,7 @@ import { HAZARD_LABELS, APPLICANT_STAGES, FOUNDER_STAGES } from '../domain/types
 import { calibrateWorkHistory, clamp, HAZARD_ORDER } from '../domain/metrics';
 import { formatNumber, formatPct, seedLabel, cx } from '../lib/format';
 import { ButtonMimic } from '../components/ButtonMimic';
+import { HeroSchematic, TrackGlyph } from '../components/Illustrations';
 import { Callout, Chip, Eyebrow, Icon, LockedTag, StageLadder } from '../components/ui';
 
 export function SetupScreen({
@@ -72,13 +73,13 @@ export function SetupScreen({
           </h1>
           <p className="hero-lede">
             A 26-sprint, data-driven instrument for a single binary decision: take the job, or build the thing.
-            No budgets, no cards, no charisma upgrades. Just two organisational environments and a fixed social
+            No budgets, no cards, no charisma upgrades. Just two organizational environments and a fixed social
             interface set to zero.
           </p>
           <div className="premise-line">
             <span className="premise-tag">PREMISE</span>
             <span>
-              AI made routine execution cheap. Organisations responded by raising the price of reading the room.
+              AI made routine execution cheap. Organizations responded by raising the price of reading the room.
             </span>
           </div>
           <div className="hero-caveat">
@@ -88,6 +89,7 @@ export function SetupScreen({
         </div>
 
         <aside className="hero-side">
+          <HeroSchematic />
           <div className="profile-card">
             <div className="panel-label">Fixed player profile</div>
             <div className="profile-row">
@@ -143,6 +145,7 @@ export function SetupScreen({
             </span>
             <span className="track-title">The Applicant</span>
             <span className="track-punch">You will get hired. That is not the hard part.</span>
+            <TrackGlyph track="APPLICANT" />
             <span className="track-divider" />
             <span className="track-facts">
               <span>
@@ -151,7 +154,7 @@ export function SetupScreen({
               </span>
               <span>
                 <span className="fact-label">PRIMARY HAZARD</span>
-                <span className="fact-value">Non-literal communication, shadow authority, status defence.</span>
+                <span className="fact-value">Non-literal communication, shadow authority, status defense.</span>
               </span>
               <span>
                 <span className="fact-label">LEVERS</span>
@@ -176,6 +179,7 @@ export function SetupScreen({
             </span>
             <span className="track-title">The Founder</span>
             <span className="track-punch">You will ship the product. That is not the hard part.</span>
+            <TrackGlyph track="FOUNDER" />
             <span className="track-divider" />
             <span className="track-facts">
               <span>
@@ -228,7 +232,7 @@ export function SetupScreen({
                     setSeedText(String(next));
                     onSeedChange(next);
                   }}
-                  title="Randomise seed"
+                  title="Randomize seed"
                 >
                   <Icon name="dice" />
                 </button>
@@ -249,7 +253,7 @@ export function SetupScreen({
                 <span><strong>{dataset.ideas.length}</strong> startup ideas</span>
               </div>
               <p className="field-note">
-                Calibration weights the five organisational hazards from your recorded history. The job and idea pools
+                Calibration weights the five organizational hazards from your recorded history. The job and idea pools
                 are the real decision surfaces.
               </p>
             </div>
@@ -262,7 +266,7 @@ export function SetupScreen({
               <ButtonMimic
                 onClick={onStart}
                 label={`Begin run as ${track === 'APPLICANT' ? 'applicant' : 'founder'}`}
-                hint="Initialises the 26-sprint clock."
+                hint="Initializes the 26-sprint clock."
               />
             </div>
           </div>
@@ -303,7 +307,7 @@ export function SetupScreen({
               </div>
             </div>
             <Callout tone="neutral" title="Structural, not personal">
-              The simulation treats dysfunction as weather. It does not ask you to be more likeable. It asks which
+              The simulation treats dysfunction as weather. It does not ask you to be more likable. It asks which
               environment your interface survives.
             </Callout>
           </div>

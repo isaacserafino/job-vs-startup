@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Dataset, RunState } from '../domain/types';
 import {
   APPLICANT_STAGES,
@@ -21,6 +21,7 @@ import {
 } from '../domain/engine';
 import { channelFit, effectiveOnboarding, founderQuality, HAZARD_ORDER, jobCleanliness, jobRisk } from '../domain/metrics';
 import { cx, formatMoney, formatNumber, formatPct, seedLabel } from '../lib/format';
+import { playLose, playResolve, playStageDown, playStageUp, playWin } from '../lib/sound';
 import { EventFeed } from '../components/EventFeed';
 import { IdeaCard } from '../components/IdeaCard';
 import { JobCard } from '../components/JobCard';
@@ -40,7 +41,7 @@ import {
 
 /**
  * The arena is the only screen where the clock moves. Every mutation goes
- * through the pure engine; this component is a view over serialisable state.
+ * through the pure engine; this component is a view over serializable state.
  */
 export function ArenaScreen({
   dataset,
@@ -59,10 +60,30 @@ export function ArenaScreen({
 }) {
   const [auto, setAuto] = useState(false);
   const [outcomeOpen, setOutcomeOpen] = useState(false);
+  const previousStage = useRef<number | null>(null);
+  const previousOutcome = useRef<string | null>(null);
   const track = run.config.playerTrack;
   const resolved = run.lastResolvedSprint;
   const currentSprint = run.outcome ? Math.min(resolved, TOTAL_SPRINTS) : Math.min(run.sprint, TOTAL_SPRINTS);
   const resolution = canResolve(run);
+
+  useEffect(() => {
+    const stage = track === 'APPLICANT' ? run.applicant.stage : run.founder.stage;
+    if (previousStage.current !== null && stage !== previousStage.current) {
+      if (stage > previousStage.current) playStageUp();
+      else playStageDown();
+    }
+    previousStage.current = stage;
+  }, [run.applicant.stage, run.founder.stage, track]);
+
+  useEffect(() => {
+    if (run.outcome && previousOutcome.current !== run.outcome.kind) {
+      if (run.outcome.win) playWin();
+      else playLose();
+      previousOutcome.current = run.outcome.kind;
+    }
+    if (!run.outcome) previousOutcome.current = null;
+  }, [run.outcome]);
 
   useEffect(() => {
     if (run.outcome) {
@@ -83,6 +104,7 @@ export function ArenaScreen({
         setAuto(false);
         return;
       }
+      playResolve();
       onRunChange(resolveSprint(prepared, dataset));
     }, 620);
     return () => window.clearTimeout(timer);
@@ -94,6 +116,7 @@ export function ArenaScreen({
 
   function advance() {
     if (!resolution.ok) return;
+    playResolve();
     onRunChange(resolveSprint(run, dataset));
   }
 
@@ -547,7 +570,7 @@ function ApplicantControls({
           </div>
         )}
         <p className="field-note">
-          Offer discovery is probabilistically favoured toward high-bureaucracy roles at low rigor. The filter is
+          Offer discovery is probabilistically favored toward high-bureaucracy roles at low rigor. The filter is
           the only lever between you and the room.
         </p>
       </div>
@@ -897,7 +920,7 @@ function FounderTelemetry({ dataset, run }: { dataset: Dataset; run: RunState })
           current={stage}
           hint={
             actor.partner.status === 'ACTIVE'
-              ? `Partner active: discovery output penalised until the equity story concludes (${actor.partner.sprintsLeft} sprints).`
+              ? `Partner active: discovery output penalized until the equity story concludes (${actor.partner.sprintsLeft} sprints).`
               : 'Stage 2 is the launch void. Stage 3 is the partner trap. Stage 4 is a clean product with no market.'
           }
         />

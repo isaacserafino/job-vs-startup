@@ -278,7 +278,7 @@ export function DataScreen({
           </div>
 
           <Callout tone="neutral" title="Why data, not cards">
-            No unlocks, no upgrades, no lucky draws. The only randomised surface is the seeded run. Strategic variety
+            No unlocks, no upgrades, no lucky draws. The only randomized surface is the seeded run. Strategic variety
             comes from changing the corpus and your policy, not from collecting a better hand.
           </Callout>
         </aside>

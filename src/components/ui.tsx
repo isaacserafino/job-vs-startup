@@ -262,7 +262,18 @@ export function Icon({
   size = 16,
   className,
 }: {
-  name: 'lock' | 'arrow' | 'dice' | 'download' | 'reset' | 'warning' | 'check' | 'close' | 'seed';
+  name:
+    | 'lock'
+    | 'arrow'
+    | 'dice'
+    | 'download'
+    | 'reset'
+    | 'warning'
+    | 'check'
+    | 'close'
+    | 'seed'
+    | 'soundOn'
+    | 'soundOff';
   size?: number;
   className?: string;
 }) {
@@ -338,6 +349,20 @@ export function Icon({
         <svg {...shared}>
           <circle cx="12" cy="12" r="8" />
           <path d="M12 4v4M12 16v4M4 12h4M16 12h4" />
+        </svg>
+      );
+    case 'soundOn':
+      return (
+        <svg {...shared}>
+          <path d="M4 10h4l5-4v12l-5-4H4Z" />
+          <path d="M16 9.2a4 4 0 0 1 0 5.6M18.4 6.6a8 8 0 0 1 0 10.8" />
+        </svg>
+      );
+    case 'soundOff':
+      return (
+        <svg {...shared}>
+          <path d="M4 10h4l5-4v12l-5-4H4Z" />
+          <path d="M16.5 9.5l5 5M21.5 9.5l-5 5" />
         </svg>
       );
   }

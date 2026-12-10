@@ -236,7 +236,7 @@ export function computeSensitivity(dataset: Dataset, seedBase = 90421, cellsPerC
       favored === 'APPLICANT'
         ? `Best applicant policy wins ${(applicant.best.winRate * 100).toFixed(0)}% of replays; best founder policy wins ${(founder.best.winRate * 100).toFixed(0)}%. The asymmetry is real and it points at employment under a strict filter.`
         : favored === 'FOUNDER'
-          ? `Best founder policy wins ${(founder.best.winRate * 100).toFixed(0)}% of replays; best applicant policy wins ${(applicant.best.winRate * 100).toFixed(0)}%. Passive discovery is outperforming organisational survivability in this dataset.`
+          ? `Best founder policy wins ${(founder.best.winRate * 100).toFixed(0)}% of replays; best applicant policy wins ${(applicant.best.winRate * 100).toFixed(0)}%. Passive discovery is outperforming organizational survivability in this dataset.`
           : `Both tracks top out near ${(Math.max(applicant.best.winRate, founder.best.winRate) * 100).toFixed(
               0,
             )}%. The decision should default to the lower-variance option: the applicant track, where failure is visible earlier.`,

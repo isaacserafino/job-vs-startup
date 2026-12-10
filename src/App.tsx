@@ -7,9 +7,15 @@ import { SetupScreen } from './screens/SetupScreen';
 import { ArenaScreen } from './screens/ArenaScreen';
 import { ReportScreen, exportRun } from './screens/ReportScreen';
 import { DataScreen } from './screens/DataScreen';
-import { Chip } from './components/ui';
+import { SoundToggle } from './components/SoundToggle';
+import { Chip, Icon } from './components/ui';
 
 type View = 'setup' | 'arena' | 'report' | 'data';
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
 
 const NAV: Array<{ key: View; label: string }> = [
   { key: 'setup', label: 'Setup' },
@@ -24,6 +30,21 @@ export default function App() {
   const [view, setView] = useState<View>('setup');
   const [seed, setSeed] = useState<number>(() => loadRun()?.config.seed ?? randomSeed());
   const [track, setTrack] = useState<Track>(() => loadRun()?.config.playerTrack ?? 'APPLICANT');
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+
+  useEffect(() => {
+    const onPrompt = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event as BeforeInstallPromptEvent);
+    };
+    const onInstalled = () => setInstallPrompt(null);
+    window.addEventListener('beforeinstallprompt', onPrompt);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onPrompt);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
 
   useEffect(() => {
     saveRun(run);
@@ -63,13 +84,25 @@ export default function App() {
     setView('data');
   }
 
+  async function installApp() {
+    if (!installPrompt) return;
+    await installPrompt.prompt();
+    const choice = await installPrompt.userChoice;
+    if (choice.outcome === 'accepted') setInstallPrompt(null);
+  }
+
   const runActive = run !== null;
   const reportAvailable = Boolean(run?.outcome);
 
   return (
     <div className="app-root">
       <header className="app-bar">
-        <button type="button" className="brand" onClick={() => setView(run ? 'arena' : 'setup')} aria-label="Home">
+        <button
+          type="button"
+          className="brand"
+          onClick={() => setView(run ? 'arena' : 'setup')}
+          title="Home"
+        >
           <span className="brand-mark">
             A<i>/</i>F
           </span>
@@ -106,6 +139,13 @@ export default function App() {
         </nav>
 
         <div className="app-meta">
+          <SoundToggle />
+          {installPrompt && (
+            <button type="button" className="btn btn-ghost btn-small app-install" onClick={installApp} title="Install this app">
+              <Icon name="download" size={14} />
+              <span className="app-install-label">Install</span>
+            </button>
+          )}
           {run ? (
             <>
               <Chip tone={run.outcome ? (run.outcome.win ? 'good' : 'bad') : 'accent'}>

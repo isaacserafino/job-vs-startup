@@ -36,13 +36,13 @@ export function ReportScreen({
   const [chartTrack, setChartTrack] = useState<Track>(run.config.playerTrack);
 
   useEffect(() => {
-    let cancelled = false;
+    let canceled = false;
     const timer = window.setTimeout(() => {
-      if (cancelled) return;
+      if (canceled) return;
       setSensitivity(computeSensitivity(dataset));
     }, 40);
     return () => {
-      cancelled = true;
+      canceled = true;
       window.clearTimeout(timer);
     };
   }, [dataset]);
@@ -153,7 +153,7 @@ export function ReportScreen({
               <Stat label="Stage" value={run.applicant.stage} sub={applicantStage?.name} />
               <Stat label="Suspicion" value={Math.round(run.applicant.suspicion)} sub="of 100" tone={run.applicant.suspicion >= 72 ? 'red' : 'amber'} />
               <Stat label="Employed sprints" value={run.applicant.employedSprints} sub={`${MIN_TENURE_SPRINTS} needed`} tone={run.applicant.employedSprints >= MIN_TENURE_SPRINTS ? 'lime' : 'amber'} />
-              <Stat label="Hazards logged" value={Object.values(run.applicant.hazardCounts).reduce((sum, value) => sum + value, 0)} sub="organisational, not technical" tone="amber" />
+              <Stat label="Hazards logged" value={Object.values(run.applicant.hazardCounts).reduce((sum, value) => sum + value, 0)} sub="organizational, not technical" tone="amber" />
             </div>
             <div className="final-track-note">
               <span className="mono-label">FILTER / POSTURE / FOCUS</span>
@@ -379,5 +379,5 @@ function exportRun(dataset: Dataset, run: RunState) {
   );
 }
 
-// Keep the helper available to the app shell without duplicating serialisation.
+// Keep the helper available to the app shell without duplicating serialization.
 export { exportRun };
