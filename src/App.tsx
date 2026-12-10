@@ -108,7 +108,7 @@ export default function App() {
           title="Home"
         >
           <span className="brand-mark">
-            A<i>/</i>F
+            AFF
           </span>
           <span className="brand-text">
             <strong>Asymmetric Fit</strong>

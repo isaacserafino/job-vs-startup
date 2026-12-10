@@ -4,11 +4,8 @@
     <path d="M0 64h512M0 128h512M0 192h512M0 256h512M0 320h512M0 384h512M0 448h512M64 0v512M128 0v512M192 0v512M256 0v512M320 0v512M384 0v512M448 0v512"/>
   </g>
   <rect x="32" y="32" width="448" height="448" fill="none" stroke="#3a4a40" stroke-width="2"/>
-  <g fill="none" stroke-linecap="square" stroke-linejoin="miter">
-    <path d="M104 376 184 136l80 240M136 296h96" stroke="#e9eee5" stroke-width="40"/>
-    <path d="M296 368 344 144" stroke="#c7f24f" stroke-width="40"/>
-    <path d="M368 144v232M368 152h80M368 256h72" stroke="#e9eee5" stroke-width="40"/>
-  </g>
+  <text x="256" y="344" fill="#e9eee5" font-family="Arial, Helvetica, sans-serif"
+    font-size="200" font-weight="800" letter-spacing="-16" text-anchor="middle">AFF</text>
   <g stroke="#c7f24f" stroke-width="6">
     <path d="M32 80V32h48M432 32h48v48M480 432v48h-48M80 480H32v-48"/>
   </g>

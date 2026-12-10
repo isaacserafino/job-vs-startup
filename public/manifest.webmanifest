@@ -1,6 +1,6 @@
 {
   "name": "Applicant vs. Founder — Asymmetric Fit & Friction Simulator",
-  "short_name": "A/F Simulator",
+  "short_name": "AFF Simulator",
   "description": "A 26-sprint, seed-deterministic instrument for one binary decision: take the job, or build the thing.",
   "id": "/",
   "start_url": "/",
