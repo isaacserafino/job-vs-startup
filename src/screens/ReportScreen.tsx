@@ -33,9 +33,11 @@ export function ReportScreen({
   onExportRun: () => void;
 }) {
   const [sensitivity, setSensitivity] = useState<SensitivityReport | null>(null);
+  const [labOpened, setLabOpened] = useState(false);
   const [chartTrack, setChartTrack] = useState<Track>(run.config.playerTrack);
 
   useEffect(() => {
+    if (!labOpened || sensitivity) return;
     let canceled = false;
     const timer = window.setTimeout(() => {
       if (canceled) return;
@@ -45,7 +47,7 @@ export function ReportScreen({
       canceled = true;
       window.clearTimeout(timer);
     };
-  }, [dataset]);
+  }, [dataset, labOpened, sensitivity]);
 
   const outcome = run.outcome;
   const playerApplicant = run.config.playerTrack === 'APPLICANT';
@@ -193,10 +195,15 @@ export function ReportScreen({
         </div>
       </section>
 
-      <section className="report-section">
-        <div className="section-head">
-          <Eyebrow>02 / Timeline</Eyebrow>
-          <span className="section-rule" />
+      <details className="report-fold">
+        <summary>
+          <span className="fold-summary-main">
+            <span className="fold-eyebrow">02 / Timeline</span>
+            <span className="fold-title">Both tracks over 26 sprints</span>
+          </span>
+          <span className="fold-chev" aria-hidden="true">+</span>
+        </summary>
+        <div className="report-fold-body">
           <div className="report-chart-toggle">
             <button
               type="button"
@@ -213,123 +220,131 @@ export function ReportScreen({
               Founder
             </button>
           </div>
+          <div className="panel chart-panel">
+            <TimelineChart
+              timeline={run.timeline}
+              track={chartTrack}
+              launchSprint={run.founder.launchSprint}
+            />
+          </div>
         </div>
-        <div className="panel chart-panel">
-          <TimelineChart
-            timeline={run.timeline}
-            track={chartTrack}
-            launchSprint={run.founder.launchSprint}
-          />
-        </div>
-      </section>
+      </details>
 
-      <section className="report-section">
-        <div className="section-head">
-          <Eyebrow>03 / Sensitivity lab</Eyebrow>
-          <span className="section-rule" />
-          <span className="section-meta">
-            {sensitivity ? `${formatNumber(sensitivity.runs)} headless replays across fixed seeds` : 'Sweeping the policy space…'}
+      <details
+        className="report-fold"
+        onToggle={(event) => setLabOpened(event.currentTarget.open)}
+      >
+        <summary>
+          <span className="fold-summary-main">
+            <span className="fold-eyebrow">03 / Sensitivity lab</span>
+            <span className="fold-title">The shape of the friction</span>
           </span>
-        </div>
-
-        <div className="sensitivity-intro">
-          <p>
-            A single run is an anecdote. This sweep replays both tracks across the decision surface: filter rigor ×
-            workplace posture for the applicant, discovery allocation × product for the founder. Every cell uses the
-            same seeds, so differences are policy, not luck. Applicant cells hold sprint focus at Ship, so the surface
-            measures the search and conduct levers, not the post-hire stance.
-          </p>
-          <Callout tone={sensitivity?.recommendation.favored === 'FOUNDER' ? 'warn' : 'neutral'} title="How to read the matrix">
-            Dark cells are hostile. Bright cells are survivable. The report is not advice; it is the shape of this
-            dataset's friction. Change the data and the shape changes.
-          </Callout>
-        </div>
-
-        {sensitivity ? (
-          <div className="sensitivity-grid">
-            <div className="panel sensitivity-panel">
-              <div className="panel-head">
-                <div>
-                  <Eyebrow>Applicant surface</Eyebrow>
-                  <h3>Filter rigor × posture</h3>
-                </div>
-                <Chip tone="accent">BEST {formatPct(sensitivity.applicant.best.winRate)}</Chip>
-              </div>
-              <SensitivityHeatmap
-                track={sensitivity.applicant}
-                highlightRowKey={applicantCell?.rowKey}
-                highlightColKey={applicantCell?.colKey}
-              />
-              <div className="sensitivity-best">
-                <BestCell track={sensitivity.applicant} />
-              </div>
-              <p className="sensitivity-insight">{sensitivity.applicant.insight}</p>
-            </div>
-
-            <div className="panel sensitivity-panel">
-              <div className="panel-head">
-                <div>
-                  <Eyebrow>Founder surface</Eyebrow>
-                  <h3>Discovery × product</h3>
-                </div>
-                <Chip tone="accent">BEST {formatPct(sensitivity.founder.best.winRate)}</Chip>
-              </div>
-              <SensitivityHeatmap
-                track={sensitivity.founder}
-                highlightRowKey={founderCell?.rowKey}
-                highlightColKey={founderCell?.colKey}
-              />
-              <div className="sensitivity-best">
-                <BestCell track={sensitivity.founder} />
-              </div>
-              <p className="sensitivity-insight">{sensitivity.founder.insight}</p>
-            </div>
+          <span className="fold-chev" aria-hidden="true">+</span>
+        </summary>
+        <div className="report-fold-body">
+          <div className="sensitivity-intro">
+            <p>
+              A single run is an anecdote. This sweep replays both tracks across the decision surface: filter rigor ×
+              workplace posture for the applicant, discovery allocation × product for the founder. Every cell uses the
+              same seeds, so differences are policy, not luck. Applicant cells hold sprint focus at Ship, so the surface
+              measures the search and conduct levers, not the post-hire stance.
+            </p>
+            <Callout tone={sensitivity?.recommendation.favored === 'FOUNDER' ? 'warn' : 'neutral'} title="How to read the matrix">
+              Dark cells are hostile. Bright cells are survivable. The report is not advice; it is the shape of this
+              dataset's friction. Change the data and the shape changes.
+            </Callout>
           </div>
-        ) : (
-          <div className="panel sensitivity-loading">
-            <span className="loading-pulse" />
-            Running 1,728 deterministic replays. The clock is cheap when nobody is in the room.
-          </div>
-        )}
 
-        {sensitivity && (
-          <div className={cx('recommendation', `favors-${sensitivity.recommendation.favored.toLowerCase()}`)}>
-            <div className="recommendation-mark">
-              {sensitivity.recommendation.favored === 'NEUTRAL' ? '≈' : sensitivity.recommendation.favored === 'APPLICANT' ? 'A' : 'F'}
+          {sensitivity ? (
+            <div className="sensitivity-grid">
+              <div className="panel sensitivity-panel">
+                <div className="panel-head">
+                  <div>
+                    <Eyebrow>Applicant surface</Eyebrow>
+                    <h3>Filter rigor × posture</h3>
+                  </div>
+                  <Chip tone="accent">BEST {formatPct(sensitivity.applicant.best.winRate)}</Chip>
+                </div>
+                <SensitivityHeatmap
+                  track={sensitivity.applicant}
+                  highlightRowKey={applicantCell?.rowKey}
+                  highlightColKey={applicantCell?.colKey}
+                />
+                <div className="sensitivity-best">
+                  <BestCell track={sensitivity.applicant} />
+                </div>
+                <p className="sensitivity-insight">{sensitivity.applicant.insight}</p>
+              </div>
+
+              <div className="panel sensitivity-panel">
+                <div className="panel-head">
+                  <div>
+                    <Eyebrow>Founder surface</Eyebrow>
+                    <h3>Discovery × product</h3>
+                  </div>
+                  <Chip tone="accent">BEST {formatPct(sensitivity.founder.best.winRate)}</Chip>
+                </div>
+                <SensitivityHeatmap
+                  track={sensitivity.founder}
+                  highlightRowKey={founderCell?.rowKey}
+                  highlightColKey={founderCell?.colKey}
+                />
+                <div className="sensitivity-best">
+                  <BestCell track={sensitivity.founder} />
+                </div>
+                <p className="sensitivity-insight">{sensitivity.founder.insight}</p>
+              </div>
             </div>
-            <div>
-              <Eyebrow>Dataset recommendation</Eyebrow>
-              <h2>{sensitivity.recommendation.title}</h2>
-              <p>{sensitivity.recommendation.body}</p>
+          ) : (
+            <div className="panel sensitivity-loading">
+              <span className="loading-pulse" />
+              Running 1,728 deterministic replays. The clock is cheap when nobody is in the room.
             </div>
-            <div className="recommendation-cells">
-              <div>
-                <span className="mono-label">BEST APPLICANT</span>
-                <strong>{formatPct(sensitivity.applicant.best.winRate)}</strong>
-                <span>
-                  {sensitivity.applicant.best.rowLabel} · {sensitivity.applicant.best.colLabel}
-                </span>
+          )}
+
+          {sensitivity && (
+            <div className={cx('recommendation', `favors-${sensitivity.recommendation.favored.toLowerCase()}`)}>
+              <div className="recommendation-mark">
+                {sensitivity.recommendation.favored === 'NEUTRAL' ? '≈' : sensitivity.recommendation.favored === 'APPLICANT' ? 'A' : 'F'}
               </div>
               <div>
-                <span className="mono-label">BEST FOUNDER</span>
-                <strong>{formatPct(sensitivity.founder.best.winRate)}</strong>
-                <span>
-                  {sensitivity.founder.best.rowLabel} · {sensitivity.founder.best.colLabel}
-                </span>
+                <Eyebrow>Dataset recommendation</Eyebrow>
+                <h2>{sensitivity.recommendation.title}</h2>
+                <p>{sensitivity.recommendation.body}</p>
+              </div>
+              <div className="recommendation-cells">
+                <div>
+                  <span className="mono-label">BEST APPLICANT</span>
+                  <strong>{formatPct(sensitivity.applicant.best.winRate)}</strong>
+                  <span>
+                    {sensitivity.applicant.best.rowLabel} · {sensitivity.applicant.best.colLabel}
+                  </span>
+                </div>
+                <div>
+                  <span className="mono-label">BEST FOUNDER</span>
+                  <strong>{formatPct(sensitivity.founder.best.winRate)}</strong>
+                  <span>
+                    {sensitivity.founder.best.rowLabel} · {sensitivity.founder.best.colLabel}
+                  </span>
+                </div>
               </div>
             </div>
-          </div>
-        )}
-      </section>
-
-      <section className="report-section">
-        <div className="section-head">
-          <Eyebrow>04 / The record</Eyebrow>
-          <span className="section-rule" />
-          <span className="section-meta">Every event this run produced</span>
+          )}
         </div>
-        <EventFeed events={run.events} />
-      </section>
+      </details>
+
+      <details className="report-fold">
+        <summary>
+          <span className="fold-summary-main">
+            <span className="fold-eyebrow">04 / The record</span>
+            <span className="fold-title">Every event this run produced</span>
+          </span>
+          <span className="fold-chev" aria-hidden="true">+</span>
+        </summary>
+        <div className="report-fold-body">
+          <EventFeed events={run.events} />
+        </div>
+      </details>
 
       <footer className="report-footer">
         <span>

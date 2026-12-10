@@ -13,13 +13,15 @@ npm run dev
 
 Open the URL Vite prints (usually `http://localhost:5173`).
 
+The interface is built mobile-first: it runs full-bleed on a phone, and the same single-column game frame is centered on a desktop so the layout never becomes a desktop dashboard squeezed onto a phone.
+
 There is no backend, no account, and no telemetry. Datasets and the active run live in `localStorage`; nothing leaves the browser.
 
 ### Install and offline
 
 The production build is a Progressive Web App: it ships a manifest, local icons, and an app-shell service worker. Use the browser's install action (or the **Install** button when the browser offers it) to add it to a home screen or desktop. After the first production visit, the shell and hashed assets are cached locally for offline use.
 
-Sound is **off by default**. Use the speaker button in the header to enable subtle synthesized interface cues; the preference stays local.
+Sound is **off by default**. A dismissible prompt suggests turning it on; use the speaker button in the header to enable or mute subtle synthesized interface cues. The preference stays local.
 
 ```bash
 npm run build      # typecheck + production build into dist/

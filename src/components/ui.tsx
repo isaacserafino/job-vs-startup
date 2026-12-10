@@ -257,23 +257,29 @@ export function Callout({
   );
 }
 
+export type IconName =
+  | 'lock'
+  | 'arrow'
+  | 'dice'
+  | 'download'
+  | 'reset'
+  | 'warning'
+  | 'check'
+  | 'close'
+  | 'seed'
+  | 'soundOn'
+  | 'soundOff'
+  | 'setup'
+  | 'arena'
+  | 'report'
+  | 'data';
+
 export function Icon({
   name,
   size = 16,
   className,
 }: {
-  name:
-    | 'lock'
-    | 'arrow'
-    | 'dice'
-    | 'download'
-    | 'reset'
-    | 'warning'
-    | 'check'
-    | 'close'
-    | 'seed'
-    | 'soundOn'
-    | 'soundOff';
+  name: IconName;
   size?: number;
   className?: string;
 }) {
@@ -363,6 +369,36 @@ export function Icon({
         <svg {...shared}>
           <path d="M4 10h4l5-4v12l-5-4H4Z" />
           <path d="M16.5 9.5l5 5M21.5 9.5l-5 5" />
+        </svg>
+      );
+    case 'setup':
+      return (
+        <svg {...shared}>
+          <path d="M5 7h14M5 12h14M5 17h14" />
+          <circle cx="9" cy="7" r="2.1" fill="currentColor" />
+          <circle cx="15" cy="12" r="2.1" fill="currentColor" />
+          <circle cx="10" cy="17" r="2.1" fill="currentColor" />
+        </svg>
+      );
+    case 'arena':
+      return (
+        <svg {...shared}>
+          <path d="M8 5.5v13l11-6.5Z" />
+        </svg>
+      );
+    case 'report':
+      return (
+        <svg {...shared}>
+          <path d="M4 20V4M4 20h16" />
+          <path d="M8 16v-5M12 16V7M16 16v-3M20 16V9" />
+        </svg>
+      );
+    case 'data':
+      return (
+        <svg {...shared}>
+          <ellipse cx="12" cy="6" rx="7" ry="2.6" />
+          <path d="M5 6v6c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6V6" />
+          <path d="M5 12v6c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6v-6" />
         </svg>
       );
   }

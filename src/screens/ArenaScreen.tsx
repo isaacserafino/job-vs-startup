@@ -49,17 +49,16 @@ export function ArenaScreen({
   onRunChange,
   onOpenReport,
   onNewRun,
-  onOpenData,
 }: {
   dataset: Dataset;
   run: RunState;
   onRunChange: (run: RunState) => void;
   onOpenReport: () => void;
   onNewRun: () => void;
-  onOpenData: () => void;
 }) {
   const [auto, setAuto] = useState(false);
   const [outcomeOpen, setOutcomeOpen] = useState(false);
+  const [pane, setPane] = useState<'decide' | 'status' | 'log'>('decide');
   const previousStage = useRef<number | null>(null);
   const previousOutcome = useRef<string | null>(null);
   const track = run.config.playerTrack;
@@ -124,65 +123,33 @@ export function ArenaScreen({
 
   return (
     <main className="screen arena-screen">
-      <header className="arena-bar">
-        <div className="sprint-clock">
-          <div className="sprint-clock-head">
-            <span className="mono-label">SPRINT CLOCK</span>
-            <span className="mono-label">
-              {run.outcome ? 'CONCLUDED' : 'IN PROGRESS'} · {formatNumber(currentSprint)} / {TOTAL_SPRINTS}
-            </span>
-          </div>
-          <div className="sprint-clock-main">
+      <header className="arena-hud">
+        <div className="hud-main">
+          <div className="hud-sprint">
+            <span className="mono-label">SPRINT</span>
             <strong>{String(currentSprint).padStart(2, '0')}</strong>
-            <span>/ {TOTAL_SPRINTS}</span>
-            <div className="sprint-ticks" aria-hidden="true">
-              {Array.from({ length: TOTAL_SPRINTS }, (_, index) => (
-                <span
-                  key={index}
-                  className={cx(
-                    'sprint-tick',
-                    index + 1 <= resolved && 'is-done',
-                    index + 1 === currentSprint && !run.outcome && 'is-current',
-                  )}
-                />
-              ))}
-            </div>
+            <span className="hud-total">/{TOTAL_SPRINTS}</span>
           </div>
-        </div>
-
-        <div className="arena-status">
           <Chip tone={status.tone}>{status.label}</Chip>
+        </div>
+        <div className="sprint-ticks" aria-hidden="true">
+          {Array.from({ length: TOTAL_SPRINTS }, (_, index) => (
+            <span
+              key={index}
+              className={cx(
+                'sprint-tick',
+                index + 1 <= resolved && 'is-done',
+                index + 1 === currentSprint && !run.outcome && 'is-current',
+              )}
+            />
+          ))}
+        </div>
+        <div className="hud-sub">
           <span className="arena-seed">
-            <Icon name="seed" size={12} /> {seedLabel(run.config.seed)} · {track === 'APPLICANT' ? 'APPLICANT TRACK' : 'FOUNDER TRACK'}
+            <Icon name="seed" size={12} /> {seedLabel(run.config.seed)} ·{' '}
+            {track === 'APPLICANT' ? 'APPLICANT' : 'FOUNDER'}
           </span>
           <span className="arena-note">{status.note}</span>
-        </div>
-
-        <div className="arena-actions">
-          <button type="button" className="btn btn-ghost" onClick={onOpenData}>
-            Data
-          </button>
-          <button
-            type="button"
-            className={cx('btn', 'btn-ghost', auto && 'is-active')}
-            onClick={() => setAuto((value) => !value)}
-            disabled={Boolean(run.outcome)}
-          >
-            {auto ? 'Pause auto-run' : 'Auto-run'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={advance}
-            disabled={!resolution.ok}
-            title={resolution.reason}
-          >
-            {run.outcome ? 'Run concluded' : track === 'APPLICANT' ? 'Resolve sprint' : 'Resolve sprint'}
-            <span className="btn-glyph">→</span>
-          </button>
-          <button type="button" className="btn btn-ghost" onClick={onOpenReport} disabled={!run.outcome}>
-            Report
-          </button>
         </div>
       </header>
 
@@ -192,35 +159,89 @@ export function ArenaScreen({
         </div>
       )}
 
-      <div className="arena-grid">
-        <section className="arena-col arena-controls">
-          {track === 'APPLICANT' ? (
-            <ApplicantControls dataset={dataset} run={run} act={act} />
-          ) : (
-            <FounderControls dataset={dataset} run={run} act={act} />
-          )}
-        </section>
+      <nav className="arena-tabs" aria-label="Arena view">
+        <button
+          type="button"
+          className={cx('arena-tab', pane === 'decide' && 'is-active')}
+          onClick={() => setPane('decide')}
+          aria-pressed={pane === 'decide'}
+        >
+          <Icon name="setup" size={16} /> Decide
+        </button>
+        <button
+          type="button"
+          className={cx('arena-tab', pane === 'status' && 'is-active')}
+          onClick={() => setPane('status')}
+          aria-pressed={pane === 'status'}
+        >
+          <Icon name="report" size={16} /> Status
+        </button>
+        <button
+          type="button"
+          className={cx('arena-tab', pane === 'log' && 'is-active')}
+          onClick={() => setPane('log')}
+          aria-pressed={pane === 'log'}
+        >
+          <Icon name="data" size={16} /> Log
+        </button>
+      </nav>
 
-        <section className="arena-col arena-telemetry">
-          {track === 'APPLICANT' ? (
-            <ApplicantTelemetry dataset={dataset} run={run} />
-          ) : (
-            <FounderTelemetry dataset={dataset} run={run} />
-          )}
-          <RivalCard dataset={dataset} run={run} />
-          <div className="panel panel-quiet">
-            <Eyebrow>Determinism</Eyebrow>
-            <p className="field-note">
-              Sprint {run.outcome ? run.lastResolvedSprint : run.sprint} is already hashed from seed{' '}
-              {seedLabel(run.config.seed)}. Changing a control changes the policy, not the dice. Replaying the same
-              decisions reproduces this run exactly.
-            </p>
-          </div>
-        </section>
+      <div className="arena-pane">
+        {pane === 'decide' && (
+          <section className="arena-stack">
+            {track === 'APPLICANT' ? (
+              <ApplicantControls dataset={dataset} run={run} act={act} />
+            ) : (
+              <FounderControls dataset={dataset} run={run} act={act} />
+            )}
+          </section>
+        )}
 
-        <section className="arena-col arena-feed">
-          <EventFeed events={run.events} compact />
-        </section>
+        {pane === 'status' && (
+          <section className="arena-stack">
+            {track === 'APPLICANT' ? (
+              <ApplicantTelemetry dataset={dataset} run={run} />
+            ) : (
+              <FounderTelemetry dataset={dataset} run={run} />
+            )}
+            <RivalCard dataset={dataset} run={run} />
+            <div className="panel panel-quiet">
+              <Eyebrow>Determinism</Eyebrow>
+              <p className="field-note">
+                Sprint {run.outcome ? run.lastResolvedSprint : run.sprint} is already hashed from seed{' '}
+                {seedLabel(run.config.seed)}. Changing a control changes the policy, not the dice. Replaying the same
+                decisions reproduces this run exactly.
+              </p>
+            </div>
+          </section>
+        )}
+
+        {pane === 'log' && (
+          <section className="arena-stack">
+            <EventFeed events={run.events} compact />
+          </section>
+        )}
+      </div>
+
+      <div className="arena-dock">
+        <button
+          type="button"
+          className={cx('btn', 'btn-ghost', 'dock-auto', auto && 'is-active')}
+          onClick={() => setAuto((value) => !value)}
+          disabled={Boolean(run.outcome)}
+        >
+          {auto ? 'Pause' : 'Auto'}
+        </button>
+        <button
+          type="button"
+          className="btn btn-primary dock-resolve"
+          onClick={advance}
+          disabled={!resolution.ok}
+          title={resolution.reason}
+        >
+          {run.outcome ? 'Run concluded' : 'Resolve sprint'}
+          <span className="btn-glyph">→</span>
+        </button>
       </div>
 
       {run.outcome && outcomeOpen && (

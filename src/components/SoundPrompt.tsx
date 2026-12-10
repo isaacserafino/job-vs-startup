@@ -29,35 +29,30 @@ export function SoundPrompt() {
   return (
     <section className="sound-prompt" aria-label="Sound suggestion">
       <span className="sound-prompt-icon" aria-hidden="true">
-        <Icon name="soundOn" size={18} />
+        <Icon name="soundOn" size={17} />
       </span>
       <div className="sound-prompt-copy">
-        <strong>Sound is off.</strong>
-        <span>
-          The simulator is silent by default. Turn on the restrained cue layer for sprint resolves,
-          escalations, and outcomes.
-        </span>
+        <strong>Sound is off</strong>
+        <span>Cues are muted until you ask for them.</span>
       </div>
-      <div className="sound-prompt-actions">
-        <button
-          type="button"
-          className="btn btn-primary btn-small sound-prompt-enable"
-          onClick={() => setSoundEnabled(true)}
-        >
-          <Icon name="soundOn" size={14} />
-          Turn sound on
-        </button>
-        <button
-          type="button"
-          className="btn btn-ghost btn-small"
-          onClick={() => {
-            setDismissed(true);
-            writeDismissed();
-          }}
-        >
-          Not now
-        </button>
-      </div>
+      <button
+        type="button"
+        className="btn btn-primary btn-small sound-prompt-enable"
+        onClick={() => setSoundEnabled(true)}
+      >
+        Turn on
+      </button>
+      <button
+        type="button"
+        className="sound-prompt-dismiss"
+        aria-label="Dismiss sound suggestion"
+        onClick={() => {
+          setDismissed(true);
+          writeDismissed();
+        }}
+      >
+        <Icon name="close" size={14} />
+      </button>
     </section>
   );
 }
