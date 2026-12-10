@@ -9,6 +9,7 @@ import { ArenaScreen } from './screens/ArenaScreen';
 import { ReportScreen, exportRun } from './screens/ReportScreen';
 import { DataScreen } from './screens/DataScreen';
 import { SoundToggle } from './components/SoundToggle';
+import { SoundPrompt } from './components/SoundPrompt';
 import { Chip, Icon } from './components/ui';
 
 type View = 'setup' | 'arena' | 'report' | 'data';
@@ -166,6 +167,8 @@ export default function App() {
           )}
         </div>
       </header>
+
+      <SoundPrompt />
 
       {view === 'setup' && (
         <SetupScreen
