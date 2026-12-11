@@ -1,4 +1,4 @@
-/* Local-first app shell cache. No telemetry, no third-party requests. */
+/* Local-first app shell cache. Only same-origin GETs are cached. */
 const CACHE = 'affs-shell-v1';
 const APP_SHELL = [
   '/',

@@ -306,7 +306,7 @@ export function SetupScreen({
       </details>
 
       <footer className="setup-footer">
-        <span>Deterministic · offline · no tracking</span>
+        <span>Local-first · anonymous usage counts</span>
         <span className="mono-label">LOCAL / PRIVATE / CLINICAL</span>
       </footer>
     </main>

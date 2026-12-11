@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import type { Dataset, RunState, Track } from './domain/types';
 import { createRun } from './domain/engine';
 import { loadDataset, saveDataset, loadRun, saveRun, clearRun } from './state/persistence';
@@ -248,6 +249,7 @@ export default function App() {
           );
         })}
       </nav>
+      <Analytics />
     </div>
   );
 }

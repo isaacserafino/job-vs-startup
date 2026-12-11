@@ -13,11 +13,13 @@ npm run dev
 
 Open the URL Vite prints (usually `http://localhost:5173`). The interface is mobile-first: full-bleed on a phone, the same single-column frame centered on desktop.
 
-There is no backend, no account, and no telemetry. Datasets and the active run live in `localStorage`; nothing leaves the browser.
+There is no backend and no account. Datasets and the active run live in `localStorage`; they never leave the browser. Production builds include Vercel Web Analytics, which records anonymous page views so usage can be measured.
 
 ### Install and offline
 
 The production build is a PWA with a manifest, local icons, and an app-shell service worker. Use the browser's install action (or the **Install** button when offered). After the first production visit, the shell and hashed assets are cached for offline use.
+
+The app shell still works offline after the first production visit. Analytics requests simply fail while offline and do not block play.
 
 Sound is **off by default**. A dismissible prompt offers to turn it on; the speaker button in the header toggles subtle synthesized cues. The preference stays local.
 
@@ -112,4 +114,4 @@ Clear `affs.dataset.v1` and `affs.run.v1` from `localStorage` (or use the setup 
 
 ---
 
-Local-first. No backend. No telemetry. 26 sprints, one binary decision.
+Local-first. No backend. No account. 26 sprints, one binary decision.

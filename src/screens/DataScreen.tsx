@@ -128,7 +128,7 @@ export function DataScreen({
             <br />
             <em>is the argument.</em>
           </h1>
-          <p>Edit the corpus. The simulation changes. Nothing leaves this browser.</p>
+          <p>Edit the corpus. The simulation changes. Your data stays in this browser.</p>
         </div>
         <div className="data-hero-actions">
           <button type="button" className="btn btn-primary" onClick={apply}>
