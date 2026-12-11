@@ -53,7 +53,7 @@ export function TimelineChart({
           <span className="legend-item"><span className="legend-swatch swatch-cyan" /> Employed</span>
           <span className="legend-item"><span className="legend-swatch swatch-line" /> Stage thresholds</span>
         </div>
-        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Applicant suspicion and employment timeline">
+        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Job suspicion and employment timeline">
           <defs>
             <linearGradient id={`susp-${gradientId}`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#ffb95e" stopOpacity="0.28" />
@@ -150,7 +150,7 @@ export function TimelineChart({
         <span className="legend-item"><span className="legend-swatch swatch-lime" /> Active users vs 100 goal</span>
         <span className="legend-item"><span className="legend-swatch swatch-cyan dashed" /> MRR vs $1k goal</span>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Founder users and MRR timeline">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Startup users and MRR timeline">
         {ticks.map((tick) => (
           <g key={tick}>
             <line x1={xFor(tick)} x2={xFor(tick)} y1={PAD.top} y2={PAD.top + PLOT_H} className="chart-grid" />

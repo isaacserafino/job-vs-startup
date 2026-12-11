@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Analytics } from '@vercel/analytics/react';
 import type { Dataset, RunState, Track } from './domain/types';
 import { createRun } from './domain/engine';
 import { loadDataset, saveDataset, loadRun, saveRun, clearRun } from './state/persistence';
@@ -10,6 +9,7 @@ import { ReportScreen, exportRun } from './screens/ReportScreen';
 import { DataScreen } from './screens/DataScreen';
 import { SoundToggle } from './components/SoundToggle';
 import { SoundPrompt } from './components/SoundPrompt';
+import { unlockAudio } from './lib/sound';
 import { Chip, Icon, type IconName } from './components/ui';
 
 type View = 'setup' | 'arena' | 'report' | 'data';
@@ -52,6 +52,16 @@ export default function App() {
   useEffect(() => {
     saveRun(run);
   }, [run]);
+
+  useEffect(() => {
+    const unlock = () => unlockAudio();
+    window.addEventListener('pointerdown', unlock, { once: true });
+    window.addEventListener('keydown', unlock, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+  }, []);
 
   useEffect(() => {
     bodyRef.current?.scrollTo({ top: 0 });
@@ -108,11 +118,11 @@ export default function App() {
           title="Home"
         >
           <span className="brand-mark">
-            AFF
+            J<i>/</i>S
           </span>
           <span className="brand-text">
-            <strong>Asymmetric Fit</strong>
-            <span>&amp; Friction Simulator</span>
+            <strong>Job vs. Startup</strong>
+            <span>26 sprints · pick a side</span>
           </span>
         </button>
 
@@ -238,7 +248,6 @@ export default function App() {
           );
         })}
       </nav>
-      <Analytics />
     </div>
   );
 }

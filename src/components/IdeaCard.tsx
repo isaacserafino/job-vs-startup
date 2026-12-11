@@ -23,31 +23,29 @@ export function IdeaCard({
     <article className={`idea-card${selected ? ' is-selected' : ''}`}>
       <div className="idea-card-top">
         <div>
-          <div className="job-company">{DISCIPLINE_LABELS[idea.primary_discovery_channel]} · {formatMoney(arpu)} / user / mo</div>
+          <div className="job-company">
+            {DISCIPLINE_LABELS[idea.primary_discovery_channel]} · {formatMoney(arpu)}/mo
+          </div>
           <h3>{idea.concept_name}</h3>
         </div>
-        <Chip tone={badFit ? 'warn' : 'accent'}>FIT {formatPct(score)}</Chip>
+        <Chip tone={badFit ? 'warn' : 'accent'}>{formatPct(score)}</Chip>
       </div>
 
-      {idea.blurb && <p className="idea-blurb">{idea.blurb}</p>}
-
       <div className="idea-metrics">
-        <SimpleBar label="Problem clarity" value={idea.target_problem_clarity * 100} max={100} suffix="%" tone="cyan" />
-        <SimpleBar label="Self-serve onboarding" value={idea.self_serve_onboarding_fit * 100} max={100} suffix="%" tone="lime" />
-        <SimpleBar label="Persuasion dependency" value={idea.persuasion_dependency_score * 100} max={100} suffix="%" tone="red" />
+        <SimpleBar label="Clarity" value={idea.target_problem_clarity * 100} max={100} suffix="%" tone="cyan" />
+        <SimpleBar label="Onboarding" value={idea.self_serve_onboarding_fit * 100} max={100} suffix="%" tone="lime" />
+        <SimpleBar label="Charm needed" value={idea.persuasion_dependency_score * 100} max={100} suffix="%" tone="red" />
       </div>
 
       <div className="idea-flags">
-        <Chip tone="neutral">PASSIVE FIT {formatPct(fit)}</Chip>
-        <Chip tone={volatility.label === 'High' ? 'warn' : 'neutral'}>
-          MARKET VOLATILITY: {volatility.label.toUpperCase()}
-        </Chip>
-        {idea.persuasion_dependency_score > 0.5 && <Chip tone="bad">REQUIRES CHARM</Chip>}
+        <Chip tone="neutral">PASSIVE {formatPct(fit)}</Chip>
+        <Chip tone={volatility.label === 'High' ? 'warn' : 'neutral'}>{volatility.label.toUpperCase()} MARKET</Chip>
+        {idea.persuasion_dependency_score > 0.5 && <Chip tone="bad">NEEDS CHARM</Chip>}
       </div>
 
       {onSelect && (
         <button type="button" className="btn btn-ghost idea-select" onClick={() => onSelect(idea.idea_id)}>
-          {selected ? 'Selected' : 'Choose this build'} <span className="btn-glyph">→</span>
+          {selected ? 'Selected' : 'Build this'} <span className="btn-glyph">→</span>
         </button>
       )}
     </article>

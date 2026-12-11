@@ -11,6 +11,7 @@ import {
 import { computeSensitivity, type SensitivityCell, type SensitivityReport, type SensitivityTrack } from '../domain/sensitivity';
 import { effectiveOnboarding, founderQuality } from '../domain/metrics';
 import { downloadFile, formatMoney, formatNumber, formatPct, seedLabel, cx } from '../lib/format';
+import { TRACK_LABEL, VERDICT_LABEL } from '../lib/labels';
 import { SensitivityHeatmap } from '../components/SensitivityHeatmap';
 import { TimelineChart } from '../components/TimelineChart';
 import { EventFeed } from '../components/EventFeed';
@@ -97,7 +98,7 @@ export function ReportScreen({
             <span className="mono-label">INSTRUMENT READOUT</span>
             <div className="report-seal-row">
               <span>Track</span>
-              <strong>{playerApplicant ? 'Applicant' : 'Founder'}</strong>
+              <strong>{TRACK_LABEL[run.config.playerTrack]}</strong>
             </div>
             <div className="report-seal-row">
               <span>Decision window</span>
@@ -105,7 +106,7 @@ export function ReportScreen({
             </div>
             <div className="report-seal-row">
               <span>Verdict</span>
-              <strong>{(outcome?.kind ?? 'PENDING').replaceAll('_', ' ')}</strong>
+              <strong>{outcome ? VERDICT_LABEL[outcome.kind] : 'PENDING'}</strong>
             </div>
             <div className="report-seal-row">
               <span>Replay</span>
@@ -140,7 +141,7 @@ export function ReportScreen({
           <div className={cx('panel final-card', playerApplicant && 'is-player')}>
             <div className="panel-head">
               <div>
-                <Eyebrow>Applicant</Eyebrow>
+                <Eyebrow>Job</Eyebrow>
                 <h3>
                   {run.applicant.jobId && !run.applicant.fired && run.applicant.stage < 4
                     ? 'Employed at the end'
@@ -170,7 +171,7 @@ export function ReportScreen({
           <div className={cx('panel final-card', !playerApplicant && 'is-player')}>
             <div className="panel-head">
               <div>
-                <Eyebrow>Founder</Eyebrow>
+                <Eyebrow>Startup</Eyebrow>
                 <h3>{run.founder.launched ? 'Live at the end' : 'Unlaunched at the end'}</h3>
               </div>
               <Chip tone={run.founder.users > FOUNDER_USER_GOAL && run.founder.mrr > FOUNDER_MRR_GOAL ? 'good' : 'warn'}>
@@ -210,14 +211,14 @@ export function ReportScreen({
               className={cx('feed-filter', chartTrack === 'APPLICANT' && 'is-active')}
               onClick={() => setChartTrack('APPLICANT')}
             >
-              Applicant
+              Job
             </button>
             <button
               type="button"
               className={cx('feed-filter', chartTrack === 'FOUNDER' && 'is-active')}
               onClick={() => setChartTrack('FOUNDER')}
             >
-              Founder
+              Startup
             </button>
           </div>
           <div className="panel chart-panel">
@@ -244,14 +245,11 @@ export function ReportScreen({
         <div className="report-fold-body">
           <div className="sensitivity-intro">
             <p>
-              A single run is an anecdote. This sweep replays both tracks across the decision surface: filter rigor ×
-              workplace posture for the applicant, discovery allocation × product for the founder. Every cell uses the
-              same seeds, so differences are policy, not luck. Applicant cells hold sprint focus at Ship, so the surface
-              measures the search and conduct levers, not the post-hire stance.
+              One run is an anecdote. This sweep replays every policy on the same seeds: job filter × posture, startup
+              discovery × product. Differences are decisions, not luck.
             </p>
             <Callout tone={sensitivity?.recommendation.favored === 'FOUNDER' ? 'warn' : 'neutral'} title="How to read the matrix">
-              Dark cells are hostile. Bright cells are survivable. The report is not advice; it is the shape of this
-              dataset's friction. Change the data and the shape changes.
+              Dark cells are hostile. Bright cells survive. Change the data and the shape changes.
             </Callout>
           </div>
 
@@ -260,7 +258,7 @@ export function ReportScreen({
               <div className="panel sensitivity-panel">
                 <div className="panel-head">
                   <div>
-                    <Eyebrow>Applicant surface</Eyebrow>
+                    <Eyebrow>Job surface</Eyebrow>
                     <h3>Filter rigor × posture</h3>
                   </div>
                   <Chip tone="accent">BEST {formatPct(sensitivity.applicant.best.winRate)}</Chip>
@@ -279,7 +277,7 @@ export function ReportScreen({
               <div className="panel sensitivity-panel">
                 <div className="panel-head">
                   <div>
-                    <Eyebrow>Founder surface</Eyebrow>
+                    <Eyebrow>Startup surface</Eyebrow>
                     <h3>Discovery × product</h3>
                   </div>
                   <Chip tone="accent">BEST {formatPct(sensitivity.founder.best.winRate)}</Chip>
@@ -298,7 +296,7 @@ export function ReportScreen({
           ) : (
             <div className="panel sensitivity-loading">
               <span className="loading-pulse" />
-              Running 1,728 deterministic replays. The clock is cheap when nobody is in the room.
+              Running 1,728 deterministic replays...
             </div>
           )}
 
@@ -314,14 +312,14 @@ export function ReportScreen({
               </div>
               <div className="recommendation-cells">
                 <div>
-                  <span className="mono-label">BEST APPLICANT</span>
+                  <span className="mono-label">BEST JOB</span>
                   <strong>{formatPct(sensitivity.applicant.best.winRate)}</strong>
                   <span>
                     {sensitivity.applicant.best.rowLabel} · {sensitivity.applicant.best.colLabel}
                   </span>
                 </div>
                 <div>
-                  <span className="mono-label">BEST FOUNDER</span>
+                  <span className="mono-label">BEST STARTUP</span>
                   <strong>{formatPct(sensitivity.founder.best.winRate)}</strong>
                   <span>
                     {sensitivity.founder.best.rowLabel} · {sensitivity.founder.best.colLabel}
@@ -348,7 +346,7 @@ export function ReportScreen({
 
       <footer className="report-footer">
         <span>
-          {run.config.playerTrack === 'APPLICANT' ? 'Applicant' : 'Founder'} track · seed {seedLabel(run.config.seed)} ·{' '}
+          {TRACK_LABEL[run.config.playerTrack]} track · seed {seedLabel(run.config.seed)} ·{' '}
           {sensitivity ? `${formatNumber(sensitivity.runs)} sweep replays` : 'sweep pending'}
         </span>
         <button type="button" className="btn btn-ghost btn-small" onClick={onNewRun}>
@@ -381,7 +379,7 @@ function nearest(values: number[], target: number): number {
 
 function exportRun(dataset: Dataset, run: RunState) {
   downloadFile(
-    `asymmetric-fit-run-${run.config.seed}.json`,
+    `job-vs-startup-run-${run.config.seed}.json`,
     JSON.stringify(
       {
         exported_at: new Date().toISOString(),

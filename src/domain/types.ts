@@ -1,5 +1,5 @@
 /**
- * Core domain types for the Asymmetric Fit & Friction Simulator.
+ * Core domain types for Job vs. Startup.
  * All simulation state is plain, serializable data. The engine is pure.
  */
 

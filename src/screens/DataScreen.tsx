@@ -10,9 +10,9 @@ import { Callout, Chip, Eyebrow, SimpleBar } from '../components/ui';
 type Tab = 'workHistory' | 'jobs' | 'ideas';
 
 const TABS: Array<{ key: Tab; label: string; hint: string }> = [
-  { key: 'workHistory', label: 'Work history', hint: 'Calibrates the five hazard weights.' },
-  { key: 'jobs', label: 'Job descriptions', hint: 'The applicant decision surface.' },
-  { key: 'ideas', label: 'Startup ideas', hint: 'The founder decision surface.' },
+  { key: 'workHistory', label: 'Work history', hint: 'Sets hazard weights.' },
+  { key: 'jobs', label: 'Job descriptions', hint: 'Jobs you can take.' },
+  { key: 'ideas', label: 'Startup ideas', hint: 'Things you can build.' },
 ];
 
 /**
@@ -105,7 +105,7 @@ export function DataScreen({
 
   function download() {
     downloadFile(
-      'asymmetric-fit-dataset.json',
+      'job-vs-startup-dataset.json',
       JSON.stringify(
         {
           work_history: validateJson(texts.workHistory, workHistorySchema),
@@ -128,11 +128,7 @@ export function DataScreen({
             <br />
             <em>is the argument.</em>
           </h1>
-          <p>
-            Change the work history and the hazard distribution moves. Change the job pool and the applicant's
-            filter is worth something else. Change the ideas and passive discovery finds a different market. Nothing
-            leaves this browser.
-          </p>
+          <p>Edit the corpus. The simulation changes. Nothing leaves this browser.</p>
         </div>
         <div className="data-hero-actions">
           <button type="button" className="btn btn-primary" onClick={apply}>
@@ -163,8 +159,7 @@ export function DataScreen({
 
       {runActive && (
         <div className="data-warning">
-          A run is in storage. Applying a new dataset will clear it, because the replay would otherwise refer to a
-          corpus that no longer exists.
+          Applying a dataset clears the saved run. The replay needs the same corpus.
         </div>
       )}
 
@@ -257,29 +252,25 @@ export function DataScreen({
 
           <div className="panel">
             <Eyebrow>Schema contract</Eyebrow>
-            <p className="field-note">
-              The editor requires the original field names. Optional extensions are accepted: company names,
-              employment type, revenue per user, and blurbs.
-            </p>
+            <p className="field-note">Field names are fixed. Extra fields are optional.</p>
             <ul className="schema-list">
-              <li><span className="mono-label">work_history</span> at least one role; hazard enums are strict.</li>
-              <li><span className="mono-label">job_descriptions</span> ratio fields must be 0–1; company size a positive integer.</li>
-              <li><span className="mono-label">startup_ideas</span> channel must be one of four known distribution surfaces.</li>
+              <li><span className="mono-label">work_history</span> one role minimum; strict hazard enums.</li>
+              <li><span className="mono-label">job_descriptions</span> ratios 0–1; positive company size.</li>
+              <li><span className="mono-label">startup_ideas</span> one of four known channels.</li>
             </ul>
             <button
               type="button"
               className="text-button"
               onClick={() =>
-                downloadFile('asymmetric-fit-sample.json', JSON.stringify(SAMPLE_JSON, null, 2))
+                downloadFile('job-vs-startup-sample.json', JSON.stringify(SAMPLE_JSON, null, 2))
               }
             >
               Download a known-good sample →
             </button>
           </div>
 
-          <Callout tone="neutral" title="Why data, not cards">
-            No unlocks, no upgrades, no lucky draws. The only randomized surface is the seeded run. Strategic variety
-            comes from changing the corpus and your policy, not from collecting a better hand.
+          <Callout tone="neutral" title="No cards. No unlocks.">
+            The seed is the only random surface. Variety comes from the corpus and your decisions.
           </Callout>
         </aside>
       </div>

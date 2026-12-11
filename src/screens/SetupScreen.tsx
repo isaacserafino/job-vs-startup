@@ -4,7 +4,8 @@ import { HAZARD_LABELS, APPLICANT_STAGES, FOUNDER_STAGES } from '../domain/types
 import { calibrateWorkHistory, clamp, HAZARD_ORDER } from '../domain/metrics';
 import { formatNumber, formatPct, seedLabel, cx } from '../lib/format';
 import { ButtonMimic } from '../components/ButtonMimic';
-import { HeroSchematic, TrackGlyph } from '../components/Illustrations';
+import { DuelScene } from '../components/SceneIllustrations';
+import { TrackGlyph } from '../components/Illustrations';
 import { Callout, Chip, Eyebrow, Icon, LockedTag, StageLadder } from '../components/ui';
 
 export function SetupScreen({
@@ -52,7 +53,7 @@ export function SetupScreen({
         <div className="resume-banner">
           <div>
             <strong>Run in storage.</strong> Sprint {existingRun.sprint} of 26 ·{' '}
-            {existingRun.config.playerTrack === 'APPLICANT' ? 'Applicant' : 'Founder'} · seed{' '}
+            {existingRun.config.playerTrack === 'APPLICANT' ? 'Job' : 'Startup'} · seed{' '}
             {seedLabel(existingRun.config.seed)}
             {existingRun.outcome ? ' · concluded' : ''}.
           </div>
@@ -68,21 +69,16 @@ export function SetupScreen({
       )}
 
       <section className="setup-hero">
-        <Eyebrow>26 sprints · one social interface</Eyebrow>
+        <Eyebrow>26 sprints · one clock</Eyebrow>
         <h1>
-          Two ways
+          Job or
           <br />
-          to fail.
+          startup.
           <br />
-          <em>Pick one.</em>
+          <em>Good luck.</em>
         </h1>
-        <p className="hero-lede">
-          Take the job, or build the thing. Same clock, same fixed profile, zero soft skills to level up.
-        </p>
-        <div className="premise-line">
-          <span className="premise-tag">PREMISE</span>
-          <span>Execution is cheap now. Reading the room is the whole game.</span>
-        </div>
+        <DuelScene />
+        <p className="hero-lede">Same clock. Two very different ways to lose.</p>
       </section>
 
       <section className="setup-section">
@@ -99,10 +95,10 @@ export function SetupScreen({
           >
             <span className="track-head">
               <span className="track-code">TRACK A</span>
-              <Chip tone={track === 'APPLICANT' ? 'accent' : 'neutral'}>Applicant</Chip>
+              <Chip tone={track === 'APPLICANT' ? 'accent' : 'neutral'}>Job</Chip>
             </span>
-            <span className="track-title">The Applicant</span>
-            <span className="track-punch">You will get hired. That is not the hard part.</span>
+            <span className="track-title">The Job</span>
+            <span className="track-punch">Getting hired is easy. Staying is the game.</span>
             <span className="track-facts">
               <span>
                 <span className="fact-label">WIN</span>
@@ -130,10 +126,10 @@ export function SetupScreen({
           >
             <span className="track-head">
               <span className="track-code">TRACK B</span>
-              <Chip tone={track === 'FOUNDER' ? 'accent' : 'neutral'}>Founder</Chip>
+              <Chip tone={track === 'FOUNDER' ? 'accent' : 'neutral'}>Startup</Chip>
             </span>
-            <span className="track-title">The Founder</span>
-            <span className="track-punch">You will ship the product. That is not the hard part.</span>
+            <span className="track-title">The Startup</span>
+            <span className="track-punch">Building is easy. Getting users is the game.</span>
             <span className="track-facts">
               <span>
                 <span className="fact-label">WIN</span>
@@ -186,7 +182,7 @@ export function SetupScreen({
         </div>
         <ButtonMimic
           onClick={onStart}
-          label={`Begin as ${track === 'APPLICANT' ? 'applicant' : 'founder'}`}
+          label={track === 'APPLICANT' ? 'Take the job' : 'Build the startup'}
           hint="Starts the 26-sprint clock."
         />
       </div>
@@ -200,7 +196,6 @@ export function SetupScreen({
           <span className="fold-hint">Profile, schematic, caveat</span>
         </summary>
         <div className="fold-body">
-          <HeroSchematic />
           <div className="profile-card">
             <div className="panel-label">Fixed player profile</div>
             <div className="profile-row">
@@ -228,8 +223,7 @@ export function SetupScreen({
             </p>
           </div>
           <p className="fold-copy">
-            AI made routine execution cheap. Organizations responded by raising the price of reading the room.
-            Satire is the delivery mechanism; the hazard distribution is the point.
+            Execution is cheap now. Reading the room is the whole game.
           </p>
           <div className="hero-aside-note">
             <span className="mono-label">ASYMMETRY</span>
@@ -304,10 +298,7 @@ export function SetupScreen({
             <span><strong>{dataset.jobs.length}</strong> job descriptions</span>
             <span><strong>{dataset.ideas.length}</strong> startup ideas</span>
           </div>
-          <p className="field-note">
-            Calibration weights the five organizational hazards from your recorded history. The job and idea pools
-            are the real decision surfaces.
-          </p>
+          <p className="field-note">Your history sets the hazard weights. The pools are the real decision surface.</p>
           <button type="button" className="btn btn-ghost" onClick={onOpenData}>
             Open data room <span className="btn-glyph">→</span>
           </button>
@@ -315,7 +306,7 @@ export function SetupScreen({
       </details>
 
       <footer className="setup-footer">
-        <span>Deterministic replay · no backend · no telemetry</span>
+        <span>Deterministic · offline · no tracking</span>
         <span className="mono-label">LOCAL / PRIVATE / CLINICAL</span>
       </footer>
     </main>

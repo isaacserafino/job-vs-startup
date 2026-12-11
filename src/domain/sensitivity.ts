@@ -228,18 +228,18 @@ export function computeSensitivity(dataset: Dataset, seedBase = 90421, cellsPerC
     gap,
     title:
       favored === 'APPLICANT'
-        ? 'The dataset favors the Applicant configuration.'
+        ? 'The dataset favors the Job configuration.'
         : favored === 'FOUNDER'
-          ? 'The dataset favors the Founder configuration.'
+          ? 'The dataset favors the Startup configuration.'
           : 'Neither track has a structural edge.',
     body:
       favored === 'APPLICANT'
-        ? `Best applicant policy wins ${(applicant.best.winRate * 100).toFixed(0)}% of replays; best founder policy wins ${(founder.best.winRate * 100).toFixed(0)}%. The asymmetry is real and it points at employment under a strict filter.`
+        ? `Best job policy wins ${(applicant.best.winRate * 100).toFixed(0)}% of replays; best startup policy wins ${(founder.best.winRate * 100).toFixed(0)}%. The asymmetry is real and it points at employment under a strict filter.`
         : favored === 'FOUNDER'
-          ? `Best founder policy wins ${(founder.best.winRate * 100).toFixed(0)}% of replays; best applicant policy wins ${(applicant.best.winRate * 100).toFixed(0)}%. Passive discovery is outperforming organizational survivability in this dataset.`
+          ? `Best startup policy wins ${(founder.best.winRate * 100).toFixed(0)}% of replays; best job policy wins ${(applicant.best.winRate * 100).toFixed(0)}%. Passive discovery is outperforming organizational survivability in this dataset.`
           : `Both tracks top out near ${(Math.max(applicant.best.winRate, founder.best.winRate) * 100).toFixed(
               0,
-            )}%. The decision should default to the lower-variance option: the applicant track, where failure is visible earlier.`,
+            )}%. The decision should default to the lower-variance option: the job track, where failure is visible earlier.`,
     applicantBest: applicant.best,
     founderBest: founder.best,
   };

@@ -98,7 +98,7 @@ export function HeroSchematic() {
 export function TrackGlyph({ track }: { track: 'APPLICANT' | 'FOUNDER' }) {
   if (track === 'APPLICANT') {
     return (
-      <svg viewBox="0 0 440 126" className="track-glyph" role="img" aria-label="Applicant org chart with hazard routes">
+      <svg viewBox="0 0 440 126" className="track-glyph" role="img" aria-label="Job org chart with hazard routes">
         <g className="glyph-grid" aria-hidden="true">
           {Array.from({ length: 8 }, (_, index) => (
             <line key={`v-${index}`} x1={32 + index * 54} y1="0" x2={32 + index * 54} y2="126" />
@@ -145,7 +145,7 @@ export function TrackGlyph({ track }: { track: 'APPLICANT' | 'FOUNDER' }) {
   }
 
   return (
-    <svg viewBox="0 0 440 126" className="track-glyph" role="img" aria-label="Founder product moving through a narrow passive discovery channel">
+    <svg viewBox="0 0 440 126" className="track-glyph" role="img" aria-label="Startup product moving through a narrow passive discovery channel">
       <g className="glyph-grid" aria-hidden="true">
         {Array.from({ length: 8 }, (_, index) => (
           <line key={`v-${index}`} x1={32 + index * 54} y1="0" x2={32 + index * 54} y2="126" />

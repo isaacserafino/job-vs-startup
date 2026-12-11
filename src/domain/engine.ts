@@ -880,11 +880,11 @@ export function createRun(config: RunConfig, dataset: Dataset): RunState {
   const copy =
     config.playerTrack === 'APPLICANT'
       ? {
-          title: 'Applicant track opened',
+          title: 'Job track opened',
           body: 'You have a clean resume and a solved technical interview. The simulation begins after the offer. The hazards are organizational.',
         }
       : {
-          title: 'Founder track opened',
+          title: 'Startup track opened',
           body: 'You can ship the product. Distribution is the unsolved problem. Choose a build; the market will not choose you.',
         };
 
@@ -1478,5 +1478,5 @@ export function simulateRun(
 }
 
 export function playerTrackLabel(track: Track): string {
-  return track === 'APPLICANT' ? 'Applicant' : 'Founder';
+  return track === 'APPLICANT' ? 'Job' : 'Startup';
 }

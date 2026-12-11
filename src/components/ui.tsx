@@ -272,7 +272,22 @@ export type IconName =
   | 'setup'
   | 'arena'
   | 'report'
-  | 'data';
+  | 'data'
+  | 'job'
+  | 'startup'
+  | 'ship'
+  | 'manageUp'
+  | 'layLow'
+  | 'document'
+  | 'filter'
+  | 'mask'
+  | 'ask'
+  | 'build'
+  | 'growth'
+  | 'megaphone'
+  | 'target'
+  | 'partner'
+  | 'bolt';
 
 export function Icon({
   name,
@@ -399,6 +414,116 @@ export function Icon({
           <ellipse cx="12" cy="6" rx="7" ry="2.6" />
           <path d="M5 6v6c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6V6" />
           <path d="M5 12v6c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6v-6" />
+        </svg>
+      );
+    case 'job':
+      return (
+        <svg {...shared}>
+          <rect x="3.5" y="7.5" width="17" height="12" rx="1.5" />
+          <path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5M3.5 12.5c5.5 2 11.5 2 17 0" />
+          <path d="M10.5 13h3" />
+        </svg>
+      );
+    case 'startup':
+      return (
+        <svg {...shared}>
+          <path d="M12 3c3.2 2.1 4.8 5.2 4.8 8.7L12 16l-4.8-4.3C7.2 8.2 8.8 5.1 12 3Z" />
+          <circle cx="12" cy="9.5" r="1.7" />
+          <path d="M8.8 15.4 6 21l4.2-1.4M15.2 15.4 18 21l-4.2-1.4M10 19.5h4" />
+        </svg>
+      );
+    case 'ship':
+      return (
+        <svg {...shared}>
+          <path d="M12 4v10M8 8l4-4 4 4" />
+          <path d="M5 14v5h14v-5" />
+        </svg>
+      );
+    case 'manageUp':
+      return (
+        <svg {...shared}>
+          <path d="M4 5h16v10H9l-4 4v-4H4Z" />
+          <path d="M12 12V7.5M9.8 9.7 12 7.5l2.2 2.2" />
+        </svg>
+      );
+    case 'layLow':
+      return (
+        <svg {...shared}>
+          <path d="M3 10c2.4-3.4 5.4-5 9-5s6.6 1.6 9 5c-2.4 2.4-5.4 3.6-9 3.6S5.4 12.4 3 10Z" />
+          <circle cx="12" cy="10" r="2.2" />
+          <path d="M4 18h16" />
+        </svg>
+      );
+    case 'document':
+      return (
+        <svg {...shared}>
+          <path d="M6 3h8l4 4v14H6Z" />
+          <path d="M14 3v4h4M9 11h6M9 14.5h6M9 18h4" />
+        </svg>
+      );
+    case 'filter':
+      return (
+        <svg {...shared}>
+          <path d="M3 5h18l-7 8v6l-4 2v-8Z" />
+        </svg>
+      );
+    case 'mask':
+      return (
+        <svg {...shared}>
+          <path d="M12 3 5 6v5.5c0 4.2 2.8 7.8 7 9.5 4.2-1.7 7-5.3 7-9.5V6Z" />
+          <path d="M9 10.5h.01M15 10.5h.01M9.5 14.5c1.6 1.1 3.4 1.1 5 0" />
+        </svg>
+      );
+    case 'ask':
+      return (
+        <svg {...shared}>
+          <path d="M4 4h16v12H9l-5 4Z" />
+          <path d="M10 8.6c0-1.1.9-2 2-2s2 .8 2 1.9c0 1.6-2 1.5-2 3" />
+          <path d="M12 14.2h.01" />
+        </svg>
+      );
+    case 'build':
+      return (
+        <svg {...shared}>
+          <path d="m14.5 6.5 3-3a4.5 4.5 0 0 1-5.7 5.7L5 16l3 3 6.8-6.8a4.5 4.5 0 0 1 5.7-5.7l-3 3Z" />
+          <path d="m4.5 17.5-1 1a1.4 1.4 0 0 0 2 2l1-1" />
+        </svg>
+      );
+    case 'growth':
+      return (
+        <svg {...shared}>
+          <path d="M4 19V5M4 19h16" />
+          <path d="m7 15 4-5 4 3 4-7" />
+          <path d="M16 6h3v3" />
+        </svg>
+      );
+    case 'megaphone':
+      return (
+        <svg {...shared}>
+          <path d="M4 10v4l4 1 9 4V5L8 9Z" />
+          <path d="M17 9a3 3 0 0 1 0 6M8 9v6" />
+        </svg>
+      );
+    case 'target':
+      return (
+        <svg {...shared}>
+          <circle cx="12" cy="12" r="8" />
+          <circle cx="12" cy="12" r="4" />
+          <circle cx="12" cy="12" r="1" fill="currentColor" />
+        </svg>
+      );
+    case 'partner':
+      return (
+        <svg {...shared}>
+          <circle cx="8.5" cy="12" r="3.5" />
+          <circle cx="15.5" cy="12" r="3.5" />
+          <path d="M2.5 12h2M19.5 12h2" />
+        </svg>
+      );
+    case 'bolt':
+      return (
+        <svg {...shared}>
+          <path d="M13 2 5 14h6l-1 8 8-12h-6Z" />
         </svg>
       );
   }

@@ -1,5 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Dataset, RunState } from '../domain/types';
+import type {
+  ApplicantStance,
+  Dataset,
+  FounderAllocation,
+  Posture,
+  Probing,
+  RunState,
+  SimEvent,
+  Track,
+} from '../domain/types';
 import {
   APPLICANT_STAGES,
   APPLICANT_STANCES,
@@ -21,28 +30,96 @@ import {
 } from '../domain/engine';
 import { channelFit, effectiveOnboarding, founderQuality, HAZARD_ORDER, jobCleanliness, jobRisk } from '../domain/metrics';
 import { cx, formatMoney, formatNumber, formatPct, seedLabel } from '../lib/format';
+import { TRACK_LABEL, TRACK_TITLE } from '../lib/labels';
 import { playLose, playResolve, playStageDown, playStageUp, playWin } from '../lib/sound';
+import { ActionDeck, type ActionChoice } from '../components/ActionDeck';
 import { EventFeed } from '../components/EventFeed';
 import { IdeaCard } from '../components/IdeaCard';
 import { JobCard } from '../components/JobCard';
+import { JobScene, StartupScene } from '../components/SceneIllustrations';
 import {
-  Callout,
   Chip,
   EmptyState,
   Eyebrow,
   Icon,
   Meter,
-  Segmented,
   SimpleBar,
-  Slider,
   StageLadder,
   Stat,
+  type IconName,
 } from '../components/ui';
 
-/**
- * The arena is the only screen where the clock moves. Every mutation goes
- * through the pure engine; this component is a view over serializable state.
- */
+const SEARCH_STYLES: Array<ActionChoice<string> & { rigor: number }> = [
+  { value: '20', rigor: 20, label: 'Open net', hint: 'More offers. Messier rooms.', icon: 'filter', meta: '20%' },
+  { value: '55', rigor: 55, label: 'Balanced', hint: 'Some signal. Some volume.', icon: 'target', meta: '55%' },
+  { value: '75', rigor: 75, label: 'Selective', hint: 'Cleaner rooms. Thinner pipeline.', icon: 'filter', meta: '75%' },
+  { value: '90', rigor: 90, label: 'Sniper', hint: 'Only the safest roles.', icon: 'target', meta: '90%' },
+];
+
+const POSTURE_CHOICES: Array<ActionChoice<Posture>> = [
+  { value: 'LITERAL', label: 'Literal', hint: 'Answer the question.', icon: 'mask', meta: 'DIRECT' },
+  { value: 'CONTAINMENT', label: 'Containment', hint: 'Assume politics.', icon: 'mask', meta: 'GUARDED' },
+];
+
+const PROBING_CHOICES: Array<ActionChoice<Probing>> = [
+  { value: 'PASSIVE', label: 'Read the room', hint: 'Say less.', icon: 'ask', meta: 'QUIET' },
+  { value: 'ACTIVE', label: 'Ask directly', hint: 'Clarify. Get flagged.', icon: 'ask', meta: 'LOUD' },
+];
+
+const STANCE_ICONS: Record<ApplicantStance, IconName> = {
+  SHIP: 'ship',
+  MANAGE_UP: 'manageUp',
+  LAY_LOW: 'layLow',
+  DOCUMENT: 'document',
+};
+
+const STANCE_META: Record<ApplicantStance, string> = {
+  SHIP: '+DELIVERY',
+  MANAGE_UP: '−SUSPICION',
+  LAY_LOW: 'LOW RISK',
+  DOCUMENT: 'ANTI-TRAP',
+};
+
+const STANCE_HINTS: Record<ApplicantStance, string> = {
+  SHIP: 'Do the actual job.',
+  MANAGE_UP: 'Absorb the narrative.',
+  LAY_LOW: 'Low surface area.',
+  DOCUMENT: 'Build a paper trail.',
+};
+
+const STANCE_CHOICES: Array<ActionChoice<ApplicantStance>> = APPLICANT_STANCES.map((entry) => ({
+  value: entry.value,
+  label: entry.label,
+  hint: STANCE_HINTS[entry.value],
+  icon: STANCE_ICONS[entry.value],
+  meta: STANCE_META[entry.value],
+}));
+
+interface Playbook {
+  id: string;
+  label: string;
+  hint: string;
+  icon: IconName;
+  meta: string;
+  tone?: 'lime' | 'cyan' | 'amber' | 'red';
+  alloc: FounderAllocation;
+}
+
+const PRE_PLAYBOOKS: Playbook[] = [
+  { id: 'ship', label: 'Ship', hint: 'Fastest route to launch.', icon: 'build', meta: 'BUILD', tone: 'cyan', alloc: { core: 70, onboarding: 15, discovery: 10, outreach: 5 } },
+  { id: 'balanced', label: 'Balanced', hint: 'Build, activate, and tease.', icon: 'target', meta: 'MIX', alloc: { core: 55, onboarding: 20, discovery: 20, outreach: 5 } },
+  { id: 'polish', label: 'Polish', hint: 'Activation over speed.', icon: 'mask', meta: 'QUALITY', tone: 'lime', alloc: { core: 35, onboarding: 40, discovery: 15, outreach: 10 } },
+  { id: 'audience', label: 'Tease', hint: 'Grow the audience early.', icon: 'growth', meta: 'AUDIENCE', tone: 'amber', alloc: { core: 40, onboarding: 15, discovery: 30, outreach: 15 } },
+  { id: 'hype', label: 'Hype', hint: 'Warm words. Thin proof.', icon: 'megaphone', meta: 'HYPE', tone: 'red', alloc: { core: 35, onboarding: 15, discovery: 10, outreach: 40 } },
+];
+
+const POST_PLAYBOOKS: Playbook[] = [
+  { id: 'maintain', label: 'Maintain', hint: 'Keep quality and activation alive.', icon: 'build', meta: 'STEADY', alloc: { core: 30, onboarding: 30, discovery: 30, outreach: 10 } },
+  { id: 'compound', label: 'Compound', hint: 'Feed passive discovery.', icon: 'growth', meta: 'GROWTH', tone: 'amber', alloc: { core: 15, onboarding: 20, discovery: 60, outreach: 5 } },
+  { id: 'retain', label: 'Retain', hint: 'Starve churn. Accept slower growth.', icon: 'mask', meta: 'CHURN', tone: 'lime', alloc: { core: 30, onboarding: 45, discovery: 15, outreach: 10 } },
+  { id: 'blitz', label: 'Blitz', hint: 'Outreach spike. Short memory.', icon: 'megaphone', meta: 'SPIKE', tone: 'red', alloc: { core: 15, onboarding: 20, discovery: 15, outreach: 50 } },
+];
+
 export function ArenaScreen({
   dataset,
   run,
@@ -59,6 +136,7 @@ export function ArenaScreen({
   const [auto, setAuto] = useState(false);
   const [outcomeOpen, setOutcomeOpen] = useState(false);
   const [pane, setPane] = useState<'decide' | 'status' | 'log'>('decide');
+  const [flash, setFlash] = useState<SprintFlash | null>(null);
   const previousStage = useRef<number | null>(null);
   const previousOutcome = useRef<string | null>(null);
   const track = run.config.playerTrack;
@@ -88,6 +166,7 @@ export function ArenaScreen({
     if (run.outcome) {
       setAuto(false);
       setOutcomeOpen(true);
+      setFlash(null);
     }
   }, [run.outcome]);
 
@@ -104,7 +183,10 @@ export function ArenaScreen({
         return;
       }
       playResolve();
-      onRunChange(resolveSprint(prepared, dataset));
+      const next = resolveSprint(prepared, dataset);
+      setAuto(false);
+      setFlash(next.outcome ? null : buildSprintFlash(run, next));
+      onRunChange(next);
     }, 620);
     return () => window.clearTimeout(timer);
   }, [auto, dataset, onRunChange, run]);
@@ -116,7 +198,9 @@ export function ArenaScreen({
   function advance() {
     if (!resolution.ok) return;
     playResolve();
-    onRunChange(resolveSprint(run, dataset));
+    const next = resolveSprint(run, dataset);
+    setFlash(next.outcome ? null : buildSprintFlash(run, next));
+    onRunChange(next);
   }
 
   const status = arenaStatus(run);
@@ -145,11 +229,10 @@ export function ArenaScreen({
           ))}
         </div>
         <div className="hud-sub">
-          <span className="arena-seed">
-            <Icon name="seed" size={12} /> {seedLabel(run.config.seed)} ·{' '}
-            {track === 'APPLICANT' ? 'APPLICANT' : 'FOUNDER'}
+          <span className="hud-track">
+            <Icon name={track === 'APPLICANT' ? 'job' : 'startup'} size={13} /> {TRACK_TITLE[track]}
           </span>
-          <span className="arena-note">{status.note}</span>
+          <span className="arena-seed">seed {seedLabel(run.config.seed)}</span>
         </div>
       </header>
 
@@ -166,7 +249,7 @@ export function ArenaScreen({
           onClick={() => setPane('decide')}
           aria-pressed={pane === 'decide'}
         >
-          <Icon name="setup" size={16} /> Decide
+          <Icon name="arena" size={16} /> Act
         </button>
         <button
           type="button"
@@ -174,7 +257,7 @@ export function ArenaScreen({
           onClick={() => setPane('status')}
           aria-pressed={pane === 'status'}
         >
-          <Icon name="report" size={16} /> Status
+          <Icon name="report" size={16} /> Stats
         </button>
         <button
           type="button"
@@ -205,14 +288,6 @@ export function ArenaScreen({
               <FounderTelemetry dataset={dataset} run={run} />
             )}
             <RivalCard dataset={dataset} run={run} />
-            <div className="panel panel-quiet">
-              <Eyebrow>Determinism</Eyebrow>
-              <p className="field-note">
-                Sprint {run.outcome ? run.lastResolvedSprint : run.sprint} is already hashed from seed{' '}
-                {seedLabel(run.config.seed)}. Changing a control changes the policy, not the dice. Replaying the same
-                decisions reproduces this run exactly.
-              </p>
-            </div>
           </section>
         )}
 
@@ -227,7 +302,10 @@ export function ArenaScreen({
         <button
           type="button"
           className={cx('btn', 'btn-ghost', 'dock-auto', auto && 'is-active')}
-          onClick={() => setAuto((value) => !value)}
+          onClick={() => {
+            setFlash(null);
+            setAuto((value) => !value);
+          }}
           disabled={Boolean(run.outcome)}
         >
           {auto ? 'Pause' : 'Auto'}
@@ -244,6 +322,64 @@ export function ArenaScreen({
         </button>
       </div>
 
+      {flash && (
+        <div className="sprint-overlay" role="dialog" aria-modal="true" aria-label="Sprint result">
+          <div className={cx('sprint-card', `is-${flash.tone}`)}>
+            <div className="sprint-head">
+              <span className={cx('sprint-stamp', `is-${flash.tone}`)}>
+                <Icon name={flash.track === 'APPLICANT' ? 'job' : 'startup'} size={22} />
+                <strong>S{String(flash.sprint).padStart(2, '0')}</strong>
+              </span>
+              <div className="sprint-head-copy">
+                <span className="mono-label">{flash.kicker}</span>
+                <h2>{flash.headline}</h2>
+              </div>
+              <button type="button" className="sprint-close" aria-label="Close sprint result" onClick={() => setFlash(null)}>
+                <Icon name="close" size={15} />
+              </button>
+            </div>
+
+            <div className="sprint-deltas">
+              {flash.deltas.map((delta) => (
+                <div className={cx('sprint-delta', `tone-${delta.tone}`)} key={delta.label}>
+                  <span>{delta.label}</span>
+                  <strong>{delta.value}</strong>
+                </div>
+              ))}
+            </div>
+
+            {flash.event && (
+              <div className={cx('sprint-event', `event-${flash.event.tone}`)}>
+                <span className="mono-label">{flash.event.kind.replaceAll('-', ' ')}</span>
+                <strong>{flash.event.title}</strong>
+                <p>{flash.event.body}</p>
+              </div>
+            )}
+            {!flash.event && (
+              <p className="sprint-quiet">
+                {flash.track === 'FOUNDER' ? 'Quiet sprint. The build moved.' : 'No incident. The room stayed quiet.'}
+              </p>
+            )}
+
+            <div className="sprint-actions">
+              <button type="button" className="btn btn-primary" onClick={() => setFlash(null)}>
+                Next sprint <span className="btn-glyph">→</span>
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => {
+                  setFlash(null);
+                  setPane('log');
+                }}
+              >
+                See log
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {run.outcome && outcomeOpen && (
         <div className="outcome-overlay" role="dialog" aria-modal="true" aria-label="Run outcome">
           <div className={cx('outcome-card', run.outcome.win ? 'is-win' : 'is-loss')}>
@@ -257,24 +393,23 @@ export function ArenaScreen({
               </div>
             </div>
             <p className="outcome-headline">{run.outcome.headline}</p>
-            <p className="outcome-detail">{run.outcome.detail}</p>
             <div className="outcome-meta">
               <span>
                 <span className="mono-label">TRACK</span>
-                {run.outcome.playerTrack === 'APPLICANT' ? 'Applicant' : 'Founder'}
+                {TRACK_LABEL[run.outcome.playerTrack]}
               </span>
               <span>
                 <span className="mono-label">SEED</span>
                 {seedLabel(run.config.seed)}
               </span>
               <span>
-                <span className="mono-label">VERDICT</span>
-                {run.outcome.kind.replaceAll('_', ' ')}
+                <span className="mono-label">GRADE</span>
+                {run.outcome.grade}
               </span>
             </div>
             <div className="outcome-actions">
               <button type="button" className="btn btn-primary" onClick={onOpenReport}>
-                Open diagnostic report <span className="btn-glyph">→</span>
+                See the report <span className="btn-glyph">→</span>
               </button>
               <button type="button" className="btn btn-ghost" onClick={() => setOutcomeOpen(false)}>
                 Stay in arena
@@ -297,35 +432,21 @@ export function ArenaScreen({
   );
 }
 
-function arenaStatus(run: RunState): { label: string; tone: 'neutral' | 'good' | 'warn' | 'bad' | 'accent'; note: string } {
+function arenaStatus(run: RunState): { label: string; tone: 'neutral' | 'good' | 'warn' | 'bad' | 'accent' } {
   if (run.outcome) {
-    return {
-      label: run.outcome.win ? 'RUN WON' : 'RUN FAILED',
-      tone: run.outcome.win ? 'good' : 'bad',
-      note: run.outcome.headline,
-    };
+    return { label: run.outcome.win ? 'RUN WON' : 'RUN FAILED', tone: run.outcome.win ? 'good' : 'bad' };
   }
   if (run.config.playerTrack === 'APPLICANT') {
     const actor = run.applicant;
     if (actor.jobId) {
-      return { label: `EMPLOYED · STAGE ${actor.stage}`, tone: actor.stage >= 3 ? 'bad' : actor.stage >= 2 ? 'warn' : 'good', note: actor.lastNote };
+      return { label: `EMPLOYED · S${actor.stage}`, tone: actor.stage >= 3 ? 'bad' : actor.stage >= 2 ? 'warn' : 'good' };
     }
-    return { label: 'SEARCHING', tone: 'warn', note: actor.lastNote };
+    return { label: 'SEARCHING', tone: 'warn' };
   }
   const actor = run.founder;
-  if (!actor.ideaId) return { label: 'NO PROJECT', tone: 'warn', note: actor.lastNote };
-  if (!actor.launched) {
-    return {
-      label: `BUILDING · ${Math.round(actor.build)}%`,
-      tone: actor.build >= 50 ? 'accent' : 'neutral',
-      note: actor.lastNote,
-    };
-  }
-  return {
-    label: `LIVE · ${Math.round(actor.users)} USERS`,
-    tone: actor.users >= FOUNDER_USER_GOAL ? 'good' : 'warn',
-    note: actor.lastNote,
-  };
+  if (!actor.ideaId) return { label: 'NO PROJECT', tone: 'warn' };
+  if (!actor.launched) return { label: `BUILDING · ${Math.round(actor.build)}%`, tone: actor.build >= 50 ? 'accent' : 'neutral' };
+  return { label: `${Math.round(actor.users)} USERS`, tone: actor.users >= FOUNDER_USER_GOAL ? 'good' : 'warn' };
 }
 
 function autoPrepare(state: RunState, dataset: Dataset): RunState {
@@ -388,114 +509,68 @@ function ApplicantControls({
   const pipelineChance = 0.92 - 0.7 * (actor.rigor / 100);
   const stance = actor.stance ?? preview.stance;
   const suggested = suggestedStance(actor, job);
-  const deliveryPrefix = preview.deliveryDrift >= 0 ? '+' : '';
-
-  const filterControl = (label: string) => (
-    <Slider
-      label={label}
-      value={actor.rigor}
-      min={0}
-      max={100}
-      onChange={(value) => act({ type: 'rigor', value })}
-      minLabel="Volume · messy"
-      maxLabel="Selective · thin"
-      hint={
-        <>
-          Eligible pool: <strong>{preview.eligible}</strong> of {dataset.jobs.length} roles. New pipeline each
-          sprint: <strong>{formatPct(pipelineChance)}</strong>. Rigor buys cleaner rooms and fewer offers.
-        </>
-      }
-    />
-  );
-
-  const postureControls = (
-    <>
-      <Segmented
-        label="Workplace posture"
-        value={actor.posture}
-        columns={2}
-        onChange={(value) => act({ type: 'posture', value })}
-        options={[
-          { value: 'LITERAL', label: 'Literal', hint: 'Answer the actual question. Ship the actual ticket.' },
-          { value: 'CONTAINMENT', label: 'Containment', hint: 'Assume every meeting is political weather.' },
-        ]}
-      />
-
-      <Segmented
-        label="Clarification posture"
-        value={actor.probing}
-        columns={2}
-        onChange={(value) => act({ type: 'probing', value })}
-        options={[
-          { value: 'PASSIVE', label: 'Passive', hint: 'Read the room. Say less. Let ambiguity resolve itself.' },
-          { value: 'ACTIVE', label: 'Active', hint: 'Ask what they mean. This is interpreted as a challenge.' },
-        ]}
-      />
-    </>
-  );
 
   if (job) {
     return (
       <>
-        <div className="panel">
+        <div className="panel role-panel">
           <div className="panel-head">
             <div>
               <Eyebrow>Current role</Eyebrow>
-              <h3>Sprint focus</h3>
+              <h3>{job.title}</h3>
             </div>
             <Chip tone={jobRisk(job) > 0.6 ? 'bad' : jobRisk(job) > 0.42 ? 'warn' : 'good'}>{preview.band}</Chip>
           </div>
-          <JobCard job={job} mode="dossier" />
+          <div className="role-meta">
+            <span>{job.company_name ?? 'Undisclosed company'}</span>
+            <span>{job.is_remote ? 'Remote' : 'On-site'}</span>
+            <span>Risk {formatPct(preview.risk)}</span>
+          </div>
+          <JobScene />
 
-          <Segmented
-            label="How the next two weeks are spent"
+          <ActionDeck
+            label="This sprint"
+            options={STANCE_CHOICES}
             value={stance}
-            columns={2}
             onChange={(value) => act({ type: 'stance', value })}
-            options={APPLICANT_STANCES.map((entry) => ({
-              value: entry.value,
-              label: entry.label,
-              hint: entry.hint,
-            }))}
           />
 
-          <p className="field-note">
-            Focus applies to the next resolved sprint. Delivery buys tolerance; suspicion still escalates.
-            {suggested !== stance && (
-              <>
-                {' '}
-                <button type="button" className="text-button" onClick={() => act({ type: 'stance', value: suggested })}>
-                  Use suggested focus: {APPLICANT_STANCES.find((entry) => entry.value === suggested)?.label ?? suggested}
-                </button>
-              </>
-            )}
-          </p>
+          {suggested !== stance && (
+            <button type="button" className="suggest-button" onClick={() => act({ type: 'stance', value: suggested })}>
+              <Icon name="bolt" size={13} />
+              Try {APPLICANT_STANCES.find((entry) => entry.value === suggested)?.label ?? suggested}
+            </button>
+          )}
 
-          <div className="strategy-readout">
-            <div>
-              <span className="mono-label">INCIDENT CHANCE</span>
-              <strong>{formatPct(preview.hazardChance)}</strong>
+          <details className="fold mini-fold">
+            <summary>
+              <span>
+                <span className="fold-title">Room tactics</span>
+                <span className="fold-hint">
+                  {actor.posture.toLowerCase()} · {actor.probing.toLowerCase()}
+                </span>
+              </span>
+            </summary>
+            <div className="fold-body">
+              <ActionDeck
+                options={POSTURE_CHOICES}
+                value={actor.posture}
+                onChange={(value) => act({ type: 'posture', value })}
+              />
+              <ActionDeck
+                options={PROBING_CHOICES}
+                value={actor.probing}
+                onChange={(value) => act({ type: 'probing', value })}
+              />
             </div>
-            <div>
-              <span className="mono-label">DELIVERY / SPRINT</span>
-              <strong>
-                {deliveryPrefix}
-                {preview.deliveryDrift.toFixed(1)}
-              </strong>
-            </div>
-            <div>
-              <span className="mono-label">SUSPICION GAIN</span>
-              <strong>×{preview.suspicionScale.toFixed(2)}</strong>
-            </div>
-          </div>
+          </details>
 
-          <div className="current-role-foot">
+          <div className="role-foot">
             <span className="mono-label">
-              EMPLOYED {actor.employedSprints} SPRINT{actor.employedSprints === 1 ? '' : 'S'} · MINIMUM {MIN_TENURE_SPRINTS}
+              {actor.employedSprints} EMPLOYED · {MIN_TENURE_SPRINTS} NEEDED
             </span>
             {confirmResign ? (
               <span className="confirm-row">
-                <span>Resign and reset the stage? You keep the time cost.</span>
                 <button
                   type="button"
                   className="btn btn-danger btn-small"
@@ -512,29 +587,10 @@ function ApplicantControls({
               </span>
             ) : (
               <button type="button" className="text-button danger" onClick={() => setConfirmResign(true)}>
-                Resign →
+                Resign
               </button>
             )}
           </div>
-        </div>
-
-        <div className="panel">
-          <div className="panel-head">
-            <div>
-              <Eyebrow>Conduct and search</Eyebrow>
-              <h3>How you handle the room</h3>
-            </div>
-            <Chip tone="neutral">FILTER STANDBY</Chip>
-          </div>
-
-          {postureControls}
-
-          <p className="field-note">
-            Posture still governs hazards inside this job. The JD filter is dormant until you resign; it shapes the
-            next pipeline, not this one.
-          </p>
-
-          {filterControl('JD filter rigor (next search)')}
         </div>
       </>
     );
@@ -545,43 +601,67 @@ function ApplicantControls({
       <div className="panel">
         <div className="panel-head">
           <div>
-            <Eyebrow>Applicant controls</Eyebrow>
-            <h3>Filter and posture</h3>
+            <Eyebrow>The search</Eyebrow>
+            <h3>Find a job</h3>
           </div>
           <Chip tone="neutral">STAGE {actor.stage}</Chip>
         </div>
+        <JobScene />
 
-        {filterControl('JD filter rigor')}
-        {postureControls}
+        <ActionDeck
+          label="Filter"
+          options={SEARCH_STYLES.map(({ rigor, ...option }) => ({ ...option, value: String(rigor) }))}
+          value={String(closest(SEARCH_STYLES.map((entry) => entry.rigor), actor.rigor))}
+          onChange={(value) => act({ type: 'rigor', value: Number(value) })}
+        />
 
-        <div className="strategy-readout">
-          <div>
-            <span className="mono-label">ELIGIBLE POOL</span>
-            <strong>{preview.eligible}</strong>
+        <details className="fold mini-fold">
+          <summary>
+            <span>
+              <span className="fold-title">Interview style</span>
+              <span className="fold-hint">
+                {actor.posture.toLowerCase()} · {actor.probing.toLowerCase()}
+              </span>
+            </span>
+          </summary>
+          <div className="fold-body">
+            <ActionDeck
+              options={POSTURE_CHOICES}
+              value={actor.posture}
+              onChange={(value) => act({ type: 'posture', value })}
+            />
+            <ActionDeck
+              options={PROBING_CHOICES}
+              value={actor.probing}
+              onChange={(value) => act({ type: 'probing', value })}
+            />
           </div>
-          <div>
-            <span className="mono-label">PIPELINE CHANCE</span>
-            <strong>{formatPct(pipelineChance)}</strong>
-          </div>
-          <div>
-            <span className="mono-label">OFFERS LIVE</span>
-            <strong>{offers.length}</strong>
-          </div>
+        </details>
+
+        <div className="mini-stats">
+          <span>
+            <strong>{preview.eligible}</strong> roles fit
+          </span>
+          <span>
+            <strong>{formatPct(pipelineChance)}</strong> new pipeline
+          </span>
+          <span>
+            <strong>{offers.length}</strong> offers
+          </span>
         </div>
       </div>
 
       <div className="panel">
         <div className="panel-head">
           <div>
-            <Eyebrow>Search pipeline</Eyebrow>
-            <h3>{offers.length ? `${offers.length} offer${offers.length === 1 ? '' : 's'} on the table` : 'No offers this sprint'}</h3>
+            <Eyebrow>Pipeline</Eyebrow>
+            <h3>{offers.length ? `${offers.length} offer${offers.length === 1 ? '' : 's'}` : 'No offers'}</h3>
           </div>
           <Chip tone={offers.length ? 'accent' : 'warn'}>{offers.length} LIVE</Chip>
         </div>
         {offers.length === 0 ? (
-          <EmptyState title="The pipeline returned nothing.">
-            A narrow filter is not free. Resolve the sprint to reroll the pipeline, or lower rigor so more roles
-            reach you. Every offer is a two-week commitment.
+          <EmptyState title="Nothing came back.">
+            Widen the filter, or resolve a sprint for a new pipeline.
           </EmptyState>
         ) : (
           <div className="offer-list">
@@ -590,10 +670,6 @@ function ApplicantControls({
             ))}
           </div>
         )}
-        <p className="field-note">
-          Offer discovery is probabilistically favored toward high-bureaucracy roles at low rigor. The filter is
-          the only lever between you and the room.
-        </p>
       </div>
     </>
   );
@@ -610,7 +686,7 @@ function ApplicantTelemetry({ dataset, run }: { dataset: Dataset; run: RunState 
       <div className="panel">
         <div className="panel-head">
           <div>
-            <Eyebrow>Telemetry</Eyebrow>
+            <Eyebrow>Job telemetry</Eyebrow>
             <h3>Managerial suspicion</h3>
           </div>
           <Chip tone={stage >= 3 ? 'bad' : stage >= 2 ? 'warn' : stage === 1 ? 'neutral' : 'good'}>
@@ -629,21 +705,15 @@ function ApplicantTelemetry({ dataset, run }: { dataset: Dataset; run: RunState 
             { value: 72, label: 'Stage 3' },
             { value: 100, label: 'Termination' },
           ]}
-          note={`Current role risk ${formatPct(preview.risk)} · next-sprint incident chance ${formatPct(preview.hazardChance)}`}
+          note={`Next incident ${formatPct(preview.hazardChance)}`}
         />
-        <Meter
-          label="Delivery capital (buys tolerance)"
-          value={actor.delivery}
-          display={`${Math.round(actor.delivery)}`}
-          tone="cyan"
-          note="Delivery rises with shipping and falls with stage. It buys a thinner margin, not immunity."
-        />
+        <Meter label="Delivery" value={actor.delivery} display={`${Math.round(actor.delivery)}`} tone="cyan" />
 
         <div className="stat-grid">
-          <Stat label="Employed sprints" value={actor.employedSprints} sub={`${MIN_TENURE_SPRINTS} needed for the win`} tone={actor.employedSprints >= MIN_TENURE_SPRINTS ? 'lime' : 'amber'} />
-          <Stat label="Search sprints" value={actor.searchSprints} sub="time already spent outside" />
-          <Stat label="Hazards logged" value={Object.values(actor.hazardCounts).reduce((sum, value) => sum + value, 0)} sub="across all categories" tone="amber" />
-          <Stat label="Recovery streak" value={actor.recoveryStreak} sub="clean sprints in a row" tone="cyan" />
+          <Stat label="Employed" value={actor.employedSprints} sub={`${MIN_TENURE_SPRINTS} needed`} tone={actor.employedSprints >= MIN_TENURE_SPRINTS ? 'lime' : 'amber'} />
+          <Stat label="Search sprints" value={actor.searchSprints} sub="outside" />
+          <Stat label="Hazards" value={Object.values(actor.hazardCounts).reduce((sum, value) => sum + value, 0)} tone="amber" />
+          <Stat label="Clean streak" value={actor.recoveryStreak} sub="in a row" tone="cyan" />
         </div>
 
         <div className="hazard-strip">
@@ -659,18 +729,18 @@ function ApplicantTelemetry({ dataset, run }: { dataset: Dataset; run: RunState 
       <div className="panel">
         <div className="panel-head">
           <div>
-            <Eyebrow>Escalation ladder</Eyebrow>
+            <Eyebrow>Escalation</Eyebrow>
             <h3>Where the story is</h3>
           </div>
-          <span className="mono-label">{actor.stageSprints} SPRINTS AT STAGE</span>
+          <span className="mono-label">{actor.stageSprints} SPRINTS</span>
         </div>
         <StageLadder
           stages={APPLICANT_STAGES}
           current={stage}
           hint={
             actor.pipSprintsLeft !== null
-              ? `PIP clock: ${actor.pipSprintsLeft} sprint${actor.pipSprintsLeft === 1 ? '' : 's'} left to reach a safe suspicion band.`
-              : 'Stage 3 starts a four-sprint PIP clock. Exiting it without lowering suspicion is a termination.'
+              ? `PIP clock: ${actor.pipSprintsLeft} sprint${actor.pipSprintsLeft === 1 ? '' : 's'} left.`
+              : undefined
           }
         />
       </div>
@@ -679,7 +749,7 @@ function ApplicantTelemetry({ dataset, run }: { dataset: Dataset; run: RunState 
 }
 
 /* ------------------------------------------------------------------------- */
-/* Founder                                                                    */
+/* Startup                                                                    */
 /* ------------------------------------------------------------------------- */
 
 function FounderControls({
@@ -695,29 +765,24 @@ function FounderControls({
   const idea = actor.ideaId ? dataset.ideas.find((candidate) => candidate.idea_id === actor.ideaId) ?? null : null;
   const buildPct = Math.round(actor.build);
   const canLaunch = actor.build >= 50 && !actor.launched;
-  const alloc = actor.alloc;
+  const playbooks = actor.launched ? POST_PLAYBOOKS : PRE_PLAYBOOKS;
+  const activePlaybook = playbooks.find((playbook) => sameAlloc(playbook.alloc, actor.alloc))?.id ?? null;
 
   if (!idea) {
     return (
       <div className="panel">
         <div className="panel-head">
           <div>
-            <Eyebrow>Founder controls</Eyebrow>
-            <h3>Select the build</h3>
+            <Eyebrow>Pick a wedge</Eyebrow>
+            <h3>What are you building?</h3>
           </div>
           <Chip tone="warn">NO PRODUCT</Chip>
         </div>
-        <Callout tone="warn" title="The market does not pre-order">
-          The technical execution is solved. Pick a product whose discovery channel does not require you to be
-          liked. Hover the flags; they are the actual difficulty settings.
-        </Callout>
+        <StartupScene />
+        <p className="short-line">Pick a channel that does not need charm.</p>
         <div className="idea-grid">
           {dataset.ideas.map((candidate) => (
-            <IdeaCard
-              key={candidate.idea_id}
-              idea={candidate}
-              onSelect={(id) => act({ type: 'selectIdea', ideaId: id })}
-            />
+            <IdeaCard key={candidate.idea_id} idea={candidate} onSelect={(id) => act({ type: 'selectIdea', ideaId: id })} />
           ))}
         </div>
       </div>
@@ -733,54 +798,32 @@ function FounderControls({
             <h3>{idea.concept_name}</h3>
           </div>
           <Chip tone={actor.launched ? 'good' : actor.build >= 50 ? 'accent' : 'neutral'}>
-            {actor.launched ? 'LIVE' : `${buildPct}% BUILT`}
+            {actor.launched ? 'LIVE' : `${buildPct}%`}
           </Chip>
         </div>
-
-        <div className="build-track">
-          <div className="build-track-head">
-            <span className="mono-label">BUILD PROGRESS</span>
-            <span className="mono-label">LAUNCH AT 50%</span>
-          </div>
-          <div className="build-track-bar">
-            <div className="build-track-fill" style={{ width: `${actor.build}%` }} />
-            <span className="build-track-threshold" style={{ left: '50%' }} />
-          </div>
-        </div>
+        <StartupScene />
 
         {!actor.launched ? (
-          <div className="launch-block">
-            <div>
-              <span className="mono-label">LAUNCH DECISION</span>
-              <p className="field-note">
-                Launch when build reaches 50. Waiting buys quality and activation; launching later leaves fewer
-                sprints for passive discovery to compound.
-              </p>
+          <>
+            <div className="build-track">
+              <div className="build-track-head">
+                <span className="mono-label">BUILD</span>
+                <span className="mono-label">LAUNCH AT 50%</span>
+              </div>
+              <div className="build-track-bar">
+                <div className="build-track-fill" style={{ width: `${actor.build}%` }} />
+                <span className="build-track-threshold" style={{ left: '50%' }} />
+              </div>
             </div>
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={!canLaunch}
-              onClick={() => act({ type: 'launch' })}
-            >
-              Launch now <span className="btn-glyph">→</span>
+            <button type="button" className="btn btn-primary launch-button" disabled={!canLaunch} onClick={() => act({ type: 'launch' })}>
+              {canLaunch ? 'Launch now' : `${Math.max(0, 50 - buildPct)}% to launch`} <span className="btn-glyph">→</span>
             </button>
-            {!canLaunch && <span className="mono-label">{50 - Math.min(50, buildPct)} points to minimum</span>}
-          </div>
+          </>
         ) : (
-          <div className="live-strip">
-            <span>
-              <span className="mono-label">LAUNCHED</span>
-              S{actor.launchSprint}
-            </span>
-            <span>
-              <span className="mono-label">MARKET LUCK</span>
-              ×{actor.marketLuck.toFixed(2)}
-            </span>
-            <span>
-              <span className="mono-label">PARTNER</span>
-              {actor.partner.status}
-            </span>
+          <div className="live-metrics">
+            <Stat label="Users" value={formatNumber(actor.users)} sub={`${FOUNDER_USER_GOAL} needed`} tone={actor.users > FOUNDER_USER_GOAL ? 'lime' : 'amber'} />
+            <Stat label="MRR" value={formatMoney(actor.mrr)} sub={`${formatMoney(FOUNDER_MRR_GOAL)} needed`} tone={actor.mrr > FOUNDER_MRR_GOAL ? 'lime' : 'amber'} />
+            <Stat label="Quality" value={founderQuality(actor).toFixed(2)} sub={`activation ${effectiveOnboarding(actor).toFixed(2)}`} tone="cyan" />
           </div>
         )}
       </div>
@@ -788,52 +831,45 @@ function FounderControls({
       <div className="panel">
         <div className="panel-head">
           <div>
-            <Eyebrow>Allocation</Eyebrow>
+            <Eyebrow>Playbook</Eyebrow>
             <h3>Where the two weeks go</h3>
           </div>
-          <Chip tone="accent">{alloc.core + alloc.onboarding + alloc.discovery + alloc.outreach}% committed</Chip>
+          <Chip tone="accent">{actor.alloc.discovery}% discovery</Chip>
         </div>
 
-        <Slider
-          label="Core / quality"
-          value={alloc.core}
-          onChange={(value) => act({ type: 'allocation', key: 'core', value })}
-          accent="cyan"
-          hint={actor.launched ? 'Maintains the product. Below ~22%, quality erodes and churn rises.' : 'Ships the build. The fastest route to launch.'}
+        <ActionDeck
+          options={playbooks.map((playbook) => ({
+            value: playbook.id,
+            label: playbook.label,
+            hint: playbook.hint,
+            icon: playbook.icon,
+            meta: playbook.meta,
+            tone: playbook.tone,
+            bar: allocationBar(playbook.alloc),
+          }))}
+          value={activePlaybook}
+          onChange={(value) => {
+            const playbook = playbooks.find((entry) => entry.id === value);
+            if (playbook) act({ type: 'allocationPreset', value: playbook.alloc });
+          }}
         />
-        <Slider
-          label="Onboarding / activation"
-          value={alloc.onboarding}
-          onChange={(value) => act({ type: 'allocation', key: 'onboarding', value })}
-          accent="lime"
-          hint={actor.launched ? 'Maintains activation. Starving it raises churn and discounts every acquired user.' : 'Builds activation before launch. Cheap users who never activate are not users.'}
-        />
-        <Slider
-          label="Passive discovery"
-          value={alloc.discovery}
-          onChange={(value) => act({ type: 'allocation', key: 'discovery', value })}
-          accent="amber"
-          hint="Compounds as a stock. This is the only channel that does not require persuasion."
-        />
-        <Slider
-          label="Outreach / hype"
-          value={alloc.outreach}
-          onChange={(value) => act({ type: 'allocation', key: 'outreach', value })}
-          accent="red"
-          hint="Produces warm words, not retained users. Hype inflates the launch and then decays."
-        />
+
+        <div className="alloc-key">
+          <span><i className="bar-0" />Core {actor.alloc.core}</span>
+          <span><i className="bar-1" />Activation {actor.alloc.onboarding}</span>
+          <span><i className="bar-2" />Discovery {actor.alloc.discovery}</span>
+          <span><i className="bar-3" />Outreach {actor.alloc.outreach}</span>
+        </div>
 
         {actor.launched && !actor.partnerOfferUsed && (
           <div className="partner-offer">
+            <span className="partner-icon"><Icon name="partner" size={20} /></span>
             <div>
-              <span className="mono-label">ONE-TIME OFFER</span>
-              <p>
-                A growth partner offers to “own distribution” for 15% equity. Their calendar is full; their Notion
-                page is immaculate.
-              </p>
+              <strong>Growth partner</strong>
+              <p>15% equity. Great deck. No users.</p>
             </div>
-            <button type="button" className="btn btn-danger" onClick={() => act({ type: 'recruitPartner' })}>
-              Give away 15% <span className="btn-glyph">→</span>
+            <button type="button" className="btn btn-danger btn-small" onClick={() => act({ type: 'recruitPartner' })}>
+              Take it
             </button>
           </div>
         )}
@@ -855,8 +891,8 @@ function FounderTelemetry({ dataset, run }: { dataset: Dataset; run: RunState })
       <div className="panel">
         <div className="panel-head">
           <div>
-            <Eyebrow>Telemetry</Eyebrow>
-            <h3>{actor.launched ? 'Traction instrument' : 'Build instrument'}</h3>
+            <Eyebrow>Startup telemetry</Eyebrow>
+            <h3>{actor.launched ? 'Traction' : 'Build'}</h3>
           </div>
           <Chip tone={actor.users >= FOUNDER_USER_GOAL && actor.mrr >= FOUNDER_MRR_GOAL ? 'good' : actor.stage >= 2 ? 'warn' : 'neutral'}>
             {FOUNDER_STAGES[stage]?.short ?? 'N/A'}
@@ -874,7 +910,7 @@ function FounderTelemetry({ dataset, run }: { dataset: Dataset; run: RunState })
               markers={[{ value: FOUNDER_USER_GOAL, label: 'Victory threshold' }]}
             />
             <Meter
-              label="Monthly recurring revenue"
+              label="MRR"
               value={actor.mrr}
               max={2000}
               display={`${formatMoney(actor.mrr)} / ${formatMoney(FOUNDER_MRR_GOAL)}`}
@@ -882,31 +918,27 @@ function FounderTelemetry({ dataset, run }: { dataset: Dataset; run: RunState })
               markers={[{ value: FOUNDER_MRR_GOAL, label: 'Victory threshold' }]}
             />
             <div className="stat-grid">
-              <Stat label="Next sprint users" value={preview.projectedUsers} sub={`${preview.projectedUsers >= actor.users ? '+' : ''}${preview.projectedUsers - Math.round(actor.users)} projected`} tone={preview.projectedUsers >= actor.users ? 'lime' : 'red'} />
-              <Stat label="Churn rate" value={formatPct(preview.churnRate)} sub="per sprint, on active users" tone={preview.churnRate > 0.1 ? 'red' : 'amber'} />
-              <Stat label="Acquisition power" value={preview.power.toFixed(1)} sub="before market noise" tone="cyan" />
-              <Stat label="Discovery stock" value={Math.round(actor.discoveryStock)} sub={`factor ×${preview.stockFactor.toFixed(2)}`} tone="amber" />
+              <Stat label="Next users" value={preview.projectedUsers} sub={`${preview.projectedUsers >= actor.users ? '+' : ''}${preview.projectedUsers - Math.round(actor.users)}`} tone={preview.projectedUsers >= actor.users ? 'lime' : 'red'} />
+              <Stat label="Churn" value={formatPct(preview.churnRate)} sub="per sprint" tone={preview.churnRate > 0.1 ? 'red' : 'amber'} />
+              <Stat label="Acquisition" value={preview.power.toFixed(1)} sub="before noise" tone="cyan" />
+              <Stat label="Discovery" value={Math.round(actor.discoveryStock)} sub={`×${preview.stockFactor.toFixed(2)}`} tone="amber" />
             </div>
             <div className="asset-bars">
-              <SimpleBar label="Product quality" value={quality * 100} max={100} suffix="%" tone={quality < 0.7 ? 'red' : 'cyan'} />
-              <SimpleBar label="Effective activation" value={activation * 100} max={100} suffix="%" tone={activation < 0.7 ? 'red' : 'lime'} />
-              <SimpleBar label="Hype (decays)" value={actor.hype} max={100} suffix="%" tone="amber" />
+              <SimpleBar label="Quality" value={quality * 100} max={100} suffix="%" tone={quality < 0.7 ? 'red' : 'cyan'} />
+              <SimpleBar label="Activation" value={activation * 100} max={100} suffix="%" tone={activation < 0.7 ? 'red' : 'lime'} />
+              <SimpleBar label="Hype" value={actor.hype} max={100} suffix="%" tone="amber" />
             </div>
           </>
         ) : (
           <>
             <Meter label="Build" value={actor.build} display={`${Math.round(actor.build)}%`} tone="cyan" markers={[{ value: 50, label: 'Launch floor' }]} />
-            <Meter label="Onboarding readiness" value={actor.onboarding} display={`${Math.round(actor.onboarding)}%`} tone="lime" />
+            <Meter label="Onboarding" value={actor.onboarding} display={`${Math.round(actor.onboarding)}%`} tone="lime" />
             <div className="stat-grid">
-              <Stat label="Pre-launch audience" value={Math.round(actor.audience)} sub="compounds only after launch" tone="amber" />
-              <Stat label="Hype" value={Math.round(actor.hype)} sub="converts to launch-day tourists" tone="amber" />
-              <Stat label="Quality" value={quality.toFixed(2)} sub="set by build + activation" tone="cyan" />
-              <Stat label="Market luck" value={`×${actor.marketLuck.toFixed(2)}`} sub="fixed for the entire seed" tone="neutral" />
+              <Stat label="Audience" value={Math.round(actor.audience)} tone="amber" />
+              <Stat label="Hype" value={Math.round(actor.hype)} tone="amber" />
+              <Stat label="Quality" value={quality.toFixed(2)} tone="cyan" />
+              <Stat label="Luck" value={`×${actor.marketLuck.toFixed(2)}`} sub="fixed" tone="neutral" />
             </div>
-            <Callout tone="neutral" title="Build is the easy part">
-              Spending everything on core ships fastest. Spending everything on discovery builds an audience with
-              nothing to activate. The clock is the constraint, not the code.
-            </Callout>
           </>
         )}
 
@@ -914,7 +946,7 @@ function FounderTelemetry({ dataset, run }: { dataset: Dataset; run: RunState })
           {(
             [
               ['core', 'CORE', alloc.core, 'cyan'],
-              ['onboarding', 'ONBOARD', alloc.onboarding, 'lime'],
+              ['onboarding', 'ACTIVATE', alloc.onboarding, 'lime'],
               ['discovery', 'DISCOVERY', alloc.discovery, 'amber'],
               ['outreach', 'OUTREACH', alloc.outreach, 'red'],
             ] as const
@@ -931,19 +963,15 @@ function FounderTelemetry({ dataset, run }: { dataset: Dataset; run: RunState })
       <div className="panel">
         <div className="panel-head">
           <div>
-            <Eyebrow>Founder ladder</Eyebrow>
+            <Eyebrow>Startup ladder</Eyebrow>
             <h3>The shape of the failure</h3>
           </div>
-          <span className="mono-label">{actor.sprintsSinceLaunch} SPRINTS LIVE</span>
+          <span className="mono-label">{actor.sprintsSinceLaunch} LIVE</span>
         </div>
         <StageLadder
           stages={FOUNDER_STAGES}
           current={stage}
-          hint={
-            actor.partner.status === 'ACTIVE'
-              ? `Partner active: discovery output penalized until the equity story concludes (${actor.partner.sprintsLeft} sprints).`
-              : 'Stage 2 is the launch void. Stage 3 is the partner trap. Stage 4 is a clean product with no market.'
-          }
+          hint={actor.partner.status === 'ACTIVE' ? `Partner penalty: ${actor.partner.sprintsLeft} sprints.` : undefined}
         />
       </div>
     </>
@@ -955,44 +983,123 @@ function FounderTelemetry({ dataset, run }: { dataset: Dataset; run: RunState })
 /* ------------------------------------------------------------------------- */
 
 function RivalCard({ dataset, run }: { dataset: Dataset; run: RunState }) {
-  const rivalIsFounder = run.config.playerTrack === 'APPLICANT';
-  const note = run.rivalDoctrine.note;
+  const rivalIsStartup = run.config.playerTrack === 'APPLICANT';
 
   return (
     <div className="panel rival-panel">
       <div className="panel-head">
         <div>
-          <Eyebrow>Counterfactual</Eyebrow>
-          <h3>{rivalIsFounder ? 'The founder you did not become' : 'The applicant you did not become'}</h3>
+          <Eyebrow>Other path</Eyebrow>
+          <h3>{rivalIsStartup ? TRACK_TITLE.FOUNDER : TRACK_TITLE.APPLICANT}</h3>
         </div>
-        <Chip tone="neutral">AUTONOMOUS</Chip>
+        <Chip tone="neutral">AUTO</Chip>
       </div>
 
-      {rivalIsFounder ? (
-        <>
-          <div className="rival-metrics">
-            <Stat label="Build" value={`${Math.round(run.founder.build)}%`} sub={run.founder.launched ? `launched S${run.founder.launchSprint}` : 'not launched'} tone="cyan" />
-            <Stat label="Active users" value={Math.round(run.founder.users)} sub={`${formatMoney(run.founder.mrr)} MRR`} tone={run.founder.users >= FOUNDER_USER_GOAL ? 'lime' : 'amber'} />
-            <Stat label="Founder stage" value={run.founder.stage} sub={FOUNDER_STAGES[Math.min(4, run.founder.stage)]?.short} tone={run.founder.stage >= 2 ? 'warn' : 'neutral'} />
-          </div>
-        </>
+      {rivalIsStartup ? (
+        <div className="rival-metrics">
+          <Stat label="Build" value={`${Math.round(run.founder.build)}%`} sub={run.founder.launched ? `S${run.founder.launchSprint}` : 'not live'} tone="cyan" />
+          <Stat label="Users" value={Math.round(run.founder.users)} sub={formatMoney(run.founder.mrr)} tone={run.founder.users >= FOUNDER_USER_GOAL ? 'lime' : 'amber'} />
+          <Stat label="Stage" value={run.founder.stage} sub={FOUNDER_STAGES[Math.min(4, run.founder.stage)]?.short} tone={run.founder.stage >= 2 ? 'warn' : 'neutral'} />
+        </div>
       ) : (
-        <>
-          <div className="rival-metrics">
-            <Stat label="Employment" value={run.applicant.jobId ? 'Employed' : 'Searching'} sub={run.applicant.jobId ? jobTitle(dataset, run.applicant.jobId) : 'pipeline open'} tone={run.applicant.jobId ? 'lime' : 'amber'} />
-            <Stat label="Stage" value={run.applicant.stage} sub={APPLICANT_STAGES[Math.min(4, run.applicant.stage)]?.short} tone={run.applicant.stage >= 3 ? 'red' : run.applicant.stage >= 2 ? 'warn' : 'neutral'} />
-            <Stat label="Suspicion" value={Math.round(run.applicant.suspicion)} sub={`${run.applicant.employedSprints} employed sprints`} tone={run.applicant.suspicion >= 72 ? 'red' : 'amber'} />
-          </div>
-        </>
+        <div className="rival-metrics">
+          <Stat label="Employment" value={run.applicant.jobId ? 'Employed' : 'Searching'} sub={run.applicant.jobId ? jobTitle(dataset, run.applicant.jobId) : 'no offer'} tone={run.applicant.jobId ? 'lime' : 'amber'} />
+          <Stat label="Stage" value={run.applicant.stage} sub={APPLICANT_STAGES[Math.min(4, run.applicant.stage)]?.short} tone={run.applicant.stage >= 3 ? 'red' : run.applicant.stage >= 2 ? 'warn' : 'neutral'} />
+          <Stat label="Suspicion" value={Math.round(run.applicant.suspicion)} sub={`${run.applicant.employedSprints} employed`} tone={run.applicant.suspicion >= 72 ? 'red' : 'amber'} />
+        </div>
       )}
-
-      <p className="rival-note">{note}</p>
-      <p className="field-note">
-        The opposite track uses a fixed, competent doctrine. It does not adapt to your choices. The comparison is the
-        experiment.
-      </p>
+      <p className="rival-note">Fixed policy. No adaptation. You only have to outlive it.</p>
     </div>
   );
+}
+
+/* ------------------------------------------------------------------------- */
+/* Sprint result                                                              */
+/* ------------------------------------------------------------------------- */
+
+type DeltaTone = 'lime' | 'red' | 'amber' | 'cyan' | 'muted';
+
+interface SprintFlash {
+  sprint: number;
+  track: Track;
+  kicker: string;
+  headline: string;
+  tone: 'good' | 'warn' | 'bad' | 'neutral';
+  deltas: Array<{ label: string; value: string; tone: DeltaTone }>;
+  event: SimEvent | null;
+}
+
+function buildSprintFlash(before: RunState, after: RunState): SprintFlash {
+  const sprint = after.lastResolvedSprint;
+  const playerEvents = after.events.filter((event) => event.sprint === sprint && event.actor === 'player');
+  const event = playerEvents.find((entry) => entry.tone === 'bad') ?? playerEvents.find((entry) => entry.tone === 'good') ?? playerEvents[0] ?? null;
+  const track = after.config.playerTrack;
+
+  if (track === 'APPLICANT') {
+    const prev = before.applicant;
+    const next = after.applicant;
+    const suspicion = Math.round(next.suspicion - prev.suspicion);
+    const delivery = Math.round(next.delivery - prev.delivery);
+    const stageUp = next.stage > prev.stage;
+    const stageDown = next.stage < prev.stage;
+    const fallback = stageUp
+      ? APPLICANT_STAGES[Math.min(4, next.stage)].name
+      : stageDown
+        ? 'Stage down'
+        : event?.title ?? 'Two weeks logged.';
+    return {
+      sprint,
+      track,
+      kicker: `Sprint resolved · ${TRACK_LABEL[track]}`,
+      headline: fallback,
+      tone: stageUp ? 'bad' : stageDown ? 'good' : (event?.tone ?? 'neutral'),
+      deltas: [
+        { label: 'SUSPICION', value: signed(suspicion), tone: suspicion > 0 ? 'red' : suspicion < 0 ? 'lime' : 'muted' },
+        { label: 'DELIVERY', value: signed(delivery), tone: delivery > 0 ? 'lime' : delivery < 0 ? 'red' : 'muted' },
+        { label: 'STAGE', value: `S${next.stage}`, tone: next.stage >= 3 ? 'red' : next.stage >= 2 ? 'amber' : 'lime' },
+        { label: 'OFFERS', value: signed(next.offers.length - prev.offers.length), tone: next.offers.length > prev.offers.length ? 'cyan' : 'muted' },
+      ],
+      event,
+    };
+  }
+
+  const prev = before.founder;
+  const next = after.founder;
+  const users = Math.round(next.users - prev.users);
+  const mrr = Math.round(next.mrr - prev.mrr);
+  const build = Math.round(next.build - prev.build);
+  const launched = !prev.launched && next.launched;
+  return {
+    sprint,
+    track,
+    kicker: `Sprint resolved · ${TRACK_LABEL[track]}`,
+    headline: launched ? 'Launched.' : users > 0 ? `+${users} users` : event?.title ?? `${Math.round(next.build)}% built`,
+    tone: launched ? 'warn' : users > 0 ? 'good' : (event?.tone ?? 'neutral'),
+    deltas: [
+      { label: 'USERS', value: signed(users), tone: users > 0 ? 'lime' : users < 0 ? 'red' : 'muted' },
+      { label: 'MRR', value: mrr === 0 ? '—' : `${mrr > 0 ? '+' : '−'}$${Math.abs(mrr)}`, tone: mrr > 0 ? 'lime' : mrr < 0 ? 'red' : 'muted' },
+      { label: 'BUILD', value: `${build > 0 ? '+' : build < 0 ? '−' : ''}${Math.abs(build)}%`, tone: build > 0 ? 'cyan' : 'muted' },
+      { label: 'STAGE', value: `S${next.stage}`, tone: next.stage >= 3 ? 'red' : next.stage >= 2 ? 'amber' : 'lime' },
+    ],
+    event,
+  };
+}
+
+function allocationBar(alloc: FounderAllocation): [number, number, number, number] {
+  return [alloc.core, alloc.onboarding, alloc.discovery, alloc.outreach];
+}
+
+function sameAlloc(a: FounderAllocation, b: FounderAllocation): boolean {
+  return a.core === b.core && a.onboarding === b.onboarding && a.discovery === b.discovery && a.outreach === b.outreach;
+}
+
+function closest(values: number[], target: number): number {
+  return values.reduce((best, value) => (Math.abs(value - target) < Math.abs(best - target) ? value : best), values[0]);
+}
+
+function signed(value: number): string {
+  if (value === 0) return '0';
+  return `${value > 0 ? '+' : '−'}${Math.abs(value)}`;
 }
 
 function jobTitle(dataset: Dataset, jobId: string): string {
