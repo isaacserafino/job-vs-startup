@@ -1,5 +1,5 @@
 /* Local-first app shell cache. Only same-origin GETs are cached. */
-const CACHE = 'jvs-shell-v2';
+const CACHE = 'jvs-shell-v3';
 const APP_SHELL = [
   '/',
   '/index.html',

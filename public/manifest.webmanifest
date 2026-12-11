@@ -8,8 +8,8 @@
   "display": "standalone",
   "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
   "orientation": "any",
-  "background_color": "#090b0a",
-  "theme_color": "#090b0a",
+  "background_color": "#f4f1e6",
+  "theme_color": "#f4f1e6",
   "categories": ["games", "education", "productivity"],
   "icons": [
     {

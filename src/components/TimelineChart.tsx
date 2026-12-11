@@ -56,8 +56,8 @@ export function TimelineChart({
         <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Job suspicion and employment timeline">
           <defs>
             <linearGradient id={`susp-${gradientId}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#ffb95e" stopOpacity="0.28" />
-              <stop offset="100%" stopColor="#ffb95e" stopOpacity="0" />
+              <stop offset="0%" stopColor="#9c5c00" stopOpacity="0.28" />
+              <stop offset="100%" stopColor="#9c5c00" stopOpacity="0" />
             </linearGradient>
           </defs>
           {ticks.map((tick) => (

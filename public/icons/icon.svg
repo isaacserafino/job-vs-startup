@@ -1,18 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#090b0a"/>
-  <g stroke="#ffffff" stroke-opacity="0.07" stroke-width="1">
+  <rect width="512" height="512" fill="#f4f1e6"/>
+  <g stroke="#18211a" stroke-opacity="0.06" stroke-width="1">
     <path d="M0 64h512M0 128h512M0 192h512M0 256h512M0 320h512M0 384h512M0 448h512M64 0v512M128 0v512M192 0v512M256 0v512M320 0v512M384 0v512M448 0v512"/>
   </g>
-  <rect x="32" y="32" width="448" height="448" fill="none" stroke="#3a4a40" stroke-width="2"/>
+  <rect x="32" y="32" width="448" height="448" fill="none" stroke="#c9c4b4" stroke-width="2"/>
   <g font-family="Arial, Helvetica, sans-serif" font-size="170" font-weight="800" text-anchor="middle">
-    <text x="184" y="326" fill="#e9eee5">J</text>
-    <text x="256" y="326" fill="#c7f24f">/</text>
-    <text x="328" y="326" fill="#e9eee5">S</text>
+    <text x="184" y="326" fill="#18211a">J</text>
+    <text x="256" y="326" fill="#4b6500">/</text>
+    <text x="328" y="326" fill="#18211a">S</text>
   </g>
-  <g stroke="#c7f24f" stroke-width="6">
+  <g stroke="#4b6500" stroke-width="6">
     <path d="M32 80V32h48M432 32h48v48M480 432v48h-48M80 480H32v-48"/>
   </g>
-  <g stroke="#3a4a40" stroke-width="2">
+  <g stroke="#c9c4b4" stroke-width="2">
     <path d="M160 400h192"/>
   </g>
 </svg>
