@@ -249,7 +249,13 @@ export default function App() {
           );
         })}
       </nav>
-      <Analytics />
+      <Analytics
+        beforeSend={(event) => {
+          if (localStorage.getItem('analytics_ignore') === 'true') {
+            return null;
+          }
+          return event;
+        }} />
     </div>
   );
 }

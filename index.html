@@ -1,6 +1,19 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <script>
+      if (localStorage.getItem('analytics_ignore') !== 'true') {        
+        const gaScript = document.createElement('script');
+        gaScript.async = true;
+        gaScript.src = 'https://googletagmanager.com/gtm.js?id=GTM-5HFGGM7X';
+        document.head.appendChild(gaScript);
+        
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+      }
+    </script>
+
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content="Job vs. Startup — a 26-sprint game about surviving the room or finding a market. Two ways to fail. Pick one." />
