@@ -287,6 +287,7 @@ export type IconName =
   | 'megaphone'
   | 'target'
   | 'partner'
+  | 'share'
   | 'bolt';
 
 export function Icon({
@@ -518,6 +519,15 @@ export function Icon({
           <circle cx="8.5" cy="12" r="3.5" />
           <circle cx="15.5" cy="12" r="3.5" />
           <path d="M2.5 12h2M19.5 12h2" />
+        </svg>
+      );
+    case 'share':
+      return (
+        <svg {...shared}>
+          <circle cx="6" cy="12" r="2.4" />
+          <circle cx="18" cy="6" r="2.4" />
+          <circle cx="18" cy="18" r="2.4" />
+          <path d="m8.2 10.8 7.6-3.6M8.2 13.2l7.6 3.6" />
         </svg>
       );
     case 'bolt':

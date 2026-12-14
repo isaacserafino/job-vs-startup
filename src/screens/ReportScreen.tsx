@@ -13,6 +13,7 @@ import { effectiveOnboarding, founderQuality } from '../domain/metrics';
 import { downloadFile, formatMoney, formatNumber, formatPct, seedLabel, cx } from '../lib/format';
 import { TRACK_LABEL, VERDICT_LABEL } from '../lib/labels';
 import { SensitivityHeatmap } from '../components/SensitivityHeatmap';
+import { ShareButton } from '../components/ShareButton';
 import { TimelineChart } from '../components/TimelineChart';
 import { EventFeed } from '../components/EventFeed';
 import { Callout, Chip, Eyebrow, Stat } from '../components/ui';
@@ -109,6 +110,10 @@ export function ReportScreen({
               <strong>{outcome ? VERDICT_LABEL[outcome.kind] : 'PENDING'}</strong>
             </div>
             <div className="report-seal-row">
+              <span>Best streak</span>
+              <strong>×{run.bestMomentum ?? 0}</strong>
+            </div>
+            <div className="report-seal-row">
               <span>Replay</span>
               <strong>Deterministic</strong>
             </div>
@@ -120,6 +125,7 @@ export function ReportScreen({
             <button type="button" className="btn btn-ghost" onClick={onBackToArena}>
               Back to arena
             </button>
+            <ShareButton run={run} />
             <button type="button" className="btn btn-ghost" onClick={onExportRun}>
               Export run
             </button>

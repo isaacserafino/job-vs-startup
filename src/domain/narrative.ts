@@ -1,4 +1,4 @@
-import type { HazardKind, JobDescription, StartupIdea } from './types';
+import type { HazardKind, JobDescription, StartupIdea, Track } from './types';
 import type { RNG } from './rng';
 
 export interface Copy {
@@ -10,6 +10,18 @@ function fill(template: string, vars: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (_, key: string) => String(vars[key] ?? ''));
 }
 
+/** Recurring colleagues keep incidents from reading like anonymous random rolls. */
+const COLLEAGUES = [
+  'Deborah from People Ops',
+  'Kyle, your skip-level',
+  'Priya, Staff Engineer',
+  'Brendan in Platform',
+  'the new Chief of Staff',
+  'Todd from Security',
+];
+
+const BUILDERS = ['Chad', 'Brett', 'Megan from growth', 'Dana', 'Todd'];
+
 const HAZARD_COPY: Record<Exclude<HazardKind, never>, Copy[]> = {
   STATUS_THREAT: [
     {
@@ -18,7 +30,7 @@ const HAZARD_COPY: Record<Exclude<HazardKind, never>, Copy[]> = {
     },
     {
       title: 'Code ownership expands without notice',
-      body: 'A peer with fewer shipped commits has scheduled a sync to align on "ownership boundaries." The boundaries now include your work.',
+      body: '{name} has scheduled a sync to align on "ownership boundaries." The boundaries now include your work.',
     },
     {
       title: 'Architecture described as intimidating',
@@ -36,7 +48,7 @@ const HAZARD_COPY: Record<Exclude<HazardKind, never>, Copy[]> = {
   SHADOW_SUPERIOR: [
     {
       title: 'Your nominal peer reviews the VP',
-      body: 'The engineer introduced as your equal has a recurring 1:1 with the VP. Your name appears in those notes, generally beside the word "tone."',
+      body: '{name} has a recurring 1:1 with the VP. The notes are confidential, except for the part where your name appears beside the word "tone."',
     },
     {
       title: 'Decision disappears into backchannel',
@@ -62,7 +74,7 @@ const HAZARD_COPY: Record<Exclude<HazardKind, never>, Copy[]> = {
     },
     {
       title: 'Your support engineer assigns you work',
-      body: 'The junior engineer assigned to "support" you has started assigning you tickets. HR confirms this is "a growth opportunity."',
+      body: 'The junior engineer assigned to "support" you has started assigning you tickets. {name} confirms this is "a growth opportunity."',
     },
     {
       title: 'Job description versus current ticket',
@@ -88,7 +100,7 @@ const HAZARD_COPY: Record<Exclude<HazardKind, never>, Copy[]> = {
     },
     {
       title: 'Radical transparency, selectively received',
-      body: 'Management asked for "radical transparency." Your status update is now evidence in a conversation about judgment.',
+      body: '{name} asked for "radical transparency." Your status update is now evidence in a conversation about judgment.',
     },
     {
       title: 'The spec was a placeholder',
@@ -102,7 +114,7 @@ const HAZARD_COPY: Record<Exclude<HazardKind, never>, Copy[]> = {
   BACKCHANNEL_AMBUSH: [
     {
       title: 'Neutral question classified as combative',
-      body: 'You asked why the architecture adds 400ms of latency. The question was logged as "combative." The latency remains.',
+      body: 'You asked why the architecture adds 400ms of latency. {name} logged the question as "combative." The latency remains.',
     },
     {
       title: 'Clarification forwarded with three question marks',
@@ -126,9 +138,10 @@ const HAZARD_COPY: Record<Exclude<HazardKind, never>, Copy[]> = {
 export function hazardCopy(kind: HazardKind, rng: RNG, job: JobDescription): Copy {
   const base = rng.pick(HAZARD_COPY[kind]);
   const company = job.company_name ?? 'the company';
+  const name = rng.pick(COLLEAGUES);
   return {
     title: fill(base.title, { company }),
-    body: fill(base.body, { company, role: job.title }),
+    body: fill(base.body, { company, role: job.title, name }),
   };
 }
 
@@ -252,17 +265,17 @@ const GROWTH = [
 ];
 
 const PARTNER = [
-  'Non-technical co-founder acquired. Equity: 15%. First contribution: a Notion page titled "Growth Ideas."',
-  'Your new growth partner has "been thinking a lot about positioning." The product remains unchanged.',
-  'Co-founder onboarding complete. They have requested a brand workshop before touching distribution.',
-  'A growth advisor has joined on a "sweat equity" basis. The sweat is scheduled for next quarter.',
+  'Non-technical co-founder acquired. {name} takes 15% equity. First contribution: a Notion page titled "Growth Ideas."',
+  'Your new growth partner, {name}, has "been thinking a lot about positioning." The product remains unchanged.',
+  'Co-founder onboarding complete. {name} has requested a brand workshop before touching distribution.',
+  'A growth advisor named {name} has joined on a "sweat equity" basis. The sweat is scheduled for next quarter.',
 ];
 
 const GHOST = [
-  'Your co-founder has not been online in nine days. Their last message was "cooking something big."',
-  'The growth partner\'s calendar is full. Their contribution to the dashboard is an empty column called "viral loop."',
-  'Equity vesting continues. Operational output does not.',
-  'The co-founder has pivoted to a new idea. Your project is now described as "the previous thing we learned from."',
+  '{name} has not been online in nine days. Their last message was "cooking something big."',
+  '{name}\'s calendar is full. Their contribution to the dashboard is an empty column called "viral loop."',
+  'Equity vesting continues. {name} has stopped attending standup. Operational output does not.',
+  '{name} has pivoted to a new idea. Your project is now described as "the previous thing we learned from."',
 ];
 
 const POST_MORTEM = [
@@ -304,11 +317,11 @@ export function growthCopy(rng: RNG, users: number, mrr: number): Copy {
 }
 
 export function partnerCopy(rng: RNG): Copy {
-  return { title: 'Growth partner acquired', body: rng.pick(PARTNER) };
+  return { title: 'Growth partner acquired', body: fill(rng.pick(PARTNER), { name: rng.pick(BUILDERS) }) };
 }
 
 export function ghostCopy(rng: RNG): Copy {
-  return { title: 'Co-founder status: offline', body: rng.pick(GHOST) };
+  return { title: 'Co-founder status: offline', body: fill(rng.pick(GHOST), { name: rng.pick(BUILDERS) }) };
 }
 
 export function postMortemCopy(rng: RNG): Copy {
@@ -357,4 +370,75 @@ export function marketVoidCopy(rng: RNG): Copy {
 
 export function postMortemEventCopy(rng: RNG): Copy {
   return postMortemCopy(rng);
+}
+
+const CONTRACT_MET: Record<Track, string[]> = {
+  APPLICANT: [
+    'Objective cleared. {reward}. The room did not notice, which is the ideal outcome.',
+    'Contract cleared. {reward}. Someone has already assumed it was easy.',
+    'Done. {reward}. Your manager described it as "expected," which is the local dialect for praise.',
+    'The sprint objective cleared. {reward}. Nobody scheduled a meeting about your potential.',
+  ],
+  FOUNDER: [
+    'Contract cleared. {reward}. The graph moved for reasons you can almost explain.',
+    'Objective met. {reward}. One stranger used the product and did not ask for a demo.',
+    'Done. {reward}. The dashboard has stopped looking like a mood board.',
+    'The contract cleared. {reward}. A user returned without being reminded, which is technically a movement.',
+  ],
+};
+
+const CONTRACT_MISSED: Record<Track, string[]> = {
+  APPLICANT: [
+    'The contract expired. The work was real; the visibility was not.',
+    'Objective missed. A meeting was added to discuss "alignment," which is where the time went.',
+    'The sprint did not clear the bar. The bar has been moved, but not in a way anyone wrote down.',
+    'Contract missed. Your effort has been converted into a learning, which cannot be spent on rent.',
+  ],
+  FOUNDER: [
+    'The contract expired. The product is stable; the graph is a flat line with good uptime.',
+    'Objective missed. The market did not reject the product; it did not open the email.',
+    'The sprint did not clear the bar. A user has suggested the app would be great "with a mobile version."',
+    'Contract missed. The dashboard remains a mood board with slightly better typography.',
+  ],
+};
+
+const MOMENTUM: Record<Track, string[]> = {
+  APPLICANT: [
+    'The streak is now visible. Your manager has scheduled a skip-level to find out what you are hiding.',
+    'Momentum. Someone described you as "low maintenance" in a tone that sounds like a diagnosis.',
+    'The streak is on the record. A peer has started copying your meeting summaries without attribution.',
+    'Momentum. You are now the person others cite when explaining why the team is "actually fine."',
+  ],
+  FOUNDER: [
+    'The streak is visible. A user returned voluntarily. Nobody has asked for a demo.',
+    'Momentum. Two users told a third user. The third user has not told anyone, but the chain exists.',
+    'The graph is doing something that is not a straight line. An investor would call this "early signal."',
+    'Momentum. Someone linked the product in a thread about an unrelated problem. You will take it.',
+  ],
+};
+
+export function contractCopy(
+  track: Track,
+  met: boolean,
+  rewardLabel: string,
+  momentum: number,
+  rng: RNG,
+): Copy {
+  if (met) {
+    return {
+      title: `Contract cleared · momentum ×${momentum}`,
+      body: fill(rng.pick(CONTRACT_MET[track]), { reward: rewardLabel }),
+    };
+  }
+  return {
+    title: 'Sprint contract missed',
+    body: rng.pick(CONTRACT_MISSED[track]),
+  };
+}
+
+export function momentumCopy(track: Track, streak: number, rng: RNG): Copy {
+  return {
+    title: `Momentum ×${streak}`,
+    body: rng.pick(MOMENTUM[track]),
+  };
 }

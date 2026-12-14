@@ -2,6 +2,7 @@ import type {
   ApplicantActor,
   ApplicantStance,
   Calibration,
+  ContractBaseline,
   Dataset,
   FounderActor,
   FounderAllocation,
@@ -13,6 +14,8 @@ import type {
   RunOutcome,
   RunState,
   SimEvent,
+  SprintContract,
+  SprintContractKind,
   StartupIdea,
   TimelinePoint,
   Track,
@@ -43,6 +46,7 @@ import {
 } from './metrics';
 import {
   applicantStageCopy,
+  contractCopy,
   founderStageCopy,
   ghostCopy,
   growthCopy,
@@ -50,6 +54,7 @@ import {
   hostileCopy,
   launchCopy,
   lipServiceCopy,
+  momentumCopy,
   offerAcceptedCopy,
   partnerCopy,
   postMortemCopy,
@@ -266,6 +271,314 @@ function offersFor(dataset: Dataset, rigor: number, rng: RNG): string[] {
     remaining.splice(remaining.indexOf(job), 1);
   }
   return picked;
+}
+
+/* ------------------------------------------------------------------------- */
+/* Sprint contracts                                                           */
+/* ------------------------------------------------------------------------- */
+
+export const MOMENTUM_MILESTONES = [3, 6, 9] as const;
+
+const REWARD_LABEL: Record<SprintContract['reward']['stat'], string> = {
+  suspicion: 'suspicion',
+  delivery: 'delivery',
+  build: 'build',
+  onboarding: 'activation',
+  hype: 'hype',
+  discoveryStock: 'discovery',
+};
+
+function hazardTotal(actor: ApplicantActor): number {
+  return Object.values(actor.hazardCounts).reduce((sum, value) => sum + value, 0);
+}
+
+function baselineFor(state: RunState): ContractBaseline {
+  const applicant = state.applicant;
+  const founder = state.founder;
+  return {
+    suspicion: applicant.suspicion,
+    delivery: applicant.delivery,
+    stage: applicant.stage,
+    hazards: hazardTotal(applicant),
+    build: founder.build,
+    onboarding: founder.onboarding,
+    users: founder.users,
+    offers: applicant.offers.length,
+  };
+}
+
+function contractReward(kind: SprintContractKind): SprintContract['reward'] {
+  switch (kind) {
+    case 'LAND_OFFER':
+      return { stat: 'delivery', amount: 3 };
+    case 'SCOUT':
+      return { stat: 'delivery', amount: 2 };
+    case 'HOLD_LINE':
+      return { stat: 'delivery', amount: 2 };
+    case 'QUIET':
+      return { stat: 'delivery', amount: 2 };
+    case 'DELIVER':
+      return { stat: 'suspicion', amount: -1 };
+    case 'KEEP_STAGE':
+      return { stat: 'delivery', amount: 2 };
+    case 'PICK_PROJECT':
+      return { stat: 'build', amount: 1 };
+    case 'BUILD':
+      return { stat: 'onboarding', amount: 1 };
+    case 'PREPARE':
+      return { stat: 'build', amount: 1 };
+    case 'LAUNCH':
+      return { stat: 'onboarding', amount: 1 };
+    case 'GROW':
+      return { stat: 'hype', amount: 1 };
+    case 'MILESTONE':
+      return { stat: 'hype', amount: 2 };
+    case 'ACTIVATE':
+      return { stat: 'onboarding', amount: 1 };
+  }
+}
+
+function rewardLabel(reward: SprintContract['reward']): string {
+  const sign = reward.amount > 0 ? '+' : '−';
+  return `${sign}${Math.abs(reward.amount)} ${REWARD_LABEL[reward.stat]}`;
+}
+
+function makeContract(
+  state: RunState,
+  kind: SprintContractKind,
+  label: string,
+  detail: string,
+  target = 0,
+): SprintContract {
+  const reward = contractReward(kind);
+  return {
+    kind,
+    track: state.config.playerTrack,
+    label,
+    detail,
+    target,
+    reward,
+    rewardLabel: rewardLabel(reward),
+    baseline: baselineFor(state),
+  };
+}
+
+function nextMilestone(users: number): number {
+  const thresholds = [10, 25, 50, 100, 150, 200, 300, 400, 500];
+  return thresholds.find((value) => value > users) ?? Math.ceil((users + 50) / 50) * 50;
+}
+
+function roundedTarget(current: number, step: number): number {
+  return Math.min(100, Math.ceil((current + step) / 5) * 5);
+}
+
+/** The active objective for the sprint about to be played. Pure and deterministic. */
+export function contractFor(state: RunState): SprintContract | null {
+  if (state.outcome) return null;
+  const rng = streamRng(state.config.seed, state.sprint, 'contract');
+
+  if (state.config.playerTrack === 'APPLICANT') {
+    const actor = state.applicant;
+    if (!actor.jobId) {
+      if (actor.offers.length > 0) {
+        return makeContract(
+          state,
+          'LAND_OFFER',
+          'Land one offer',
+          'Accept an offer before you resolve this sprint.',
+        );
+      }
+      return makeContract(
+        state,
+        'SCOUT',
+        'Refill the pipeline',
+        'Widen the filter if it is empty. Finish the sprint with at least one live offer.',
+      );
+    }
+
+    const urgent = actor.stage >= 2 || actor.suspicion >= 50;
+    const lowDelivery = actor.delivery < 35;
+    const canDeliver = actor.delivery <= 92;
+    const basePool: SprintContractKind[] = urgent
+      ? ['HOLD_LINE', 'HOLD_LINE', 'QUIET', 'KEEP_STAGE']
+      : lowDelivery
+        ? ['DELIVER', 'DELIVER', 'QUIET', 'HOLD_LINE']
+        : actor.stage > 0
+          ? ['DELIVER', 'QUIET', 'HOLD_LINE', 'KEEP_STAGE']
+          : ['DELIVER', 'QUIET', 'HOLD_LINE'];
+    const pool = basePool.filter((kind) => kind !== 'DELIVER' || canDeliver);
+    const kind = rng.pick(pool);
+
+    if (kind === 'HOLD_LINE') {
+      return makeContract(state, kind, 'Hold the line', 'Finish with suspicion no higher than it is now.');
+    }
+    if (kind === 'QUIET') {
+      return makeContract(state, kind, 'No incidents', 'Finish the sprint with zero new hazards on record.');
+    }
+    if (kind === 'KEEP_STAGE') {
+      return makeContract(state, kind, 'Do not escalate', 'End the sprint at your current stage or lower.');
+    }
+    return makeContract(state, kind, 'Ship something real', 'Raise delivery by at least 8 this sprint.');
+  }
+
+  const actor = state.founder;
+  if (!actor.ideaId) {
+    return makeContract(
+      state,
+      'PICK_PROJECT',
+      'Pick a project',
+      'Choose a wedge before the market chooses for you.',
+    );
+  }
+
+  if (!actor.launched) {
+    if (actor.build >= 90) {
+      return makeContract(
+        state,
+        'LAUNCH',
+        'Launch this sprint',
+        'The build is ready. The market will not get readier.',
+      );
+    }
+    if (actor.build >= 50 && rng.chance(0.6)) {
+      return makeContract(
+        state,
+        'LAUNCH',
+        'Launch this sprint',
+        'The build is ready. The market will not get readier.',
+      );
+    }
+    if (actor.onboarding < 85 && rng.chance(0.35)) {
+      const target = roundedTarget(actor.onboarding, 25);
+      return makeContract(
+        state,
+        'PREPARE',
+        `Reach ${target}% activation`,
+        'Make onboarding self-serve before the launch does the introductions.',
+        target,
+      );
+    }
+    const target = roundedTarget(actor.build, 30);
+    return makeContract(
+      state,
+      'BUILD',
+      `Reach ${target}% build`,
+      'Move the product closer to launchable.',
+      target,
+    );
+  }
+
+  const pool: SprintContractKind[] =
+    actor.onboarding < 65
+      ? ['GROW', 'MILESTONE', 'ACTIVATE', 'GROW']
+      : ['GROW', 'MILESTONE', 'GROW', 'MILESTONE'];
+  const kind = rng.pick(pool);
+
+  if (kind === 'ACTIVATE') {
+    const target = roundedTarget(actor.onboarding, 5);
+    return makeContract(
+      state,
+      kind,
+      `Reach ${target}% activation`,
+      'Lift onboarding before churn notices the gap.',
+      target,
+    );
+  }
+  if (kind === 'MILESTONE') {
+    const target = nextMilestone(actor.users);
+    return makeContract(
+      state,
+      kind,
+      `Reach ${target} users`,
+      'Push the graph past the next visible line.',
+      target,
+    );
+  }
+  return makeContract(state, kind, 'Grow the user base', 'Finish the sprint with net-positive users.');
+}
+
+/** Whether the active contract cleared, evaluated against its sprint-start baseline. */
+export function contractMet(contract: SprintContract, after: RunState): boolean {
+  const base = contract.baseline;
+  switch (contract.kind) {
+    case 'LAND_OFFER':
+      return after.applicant.jobId !== null;
+    case 'SCOUT':
+      return after.applicant.offers.length > 0;
+    case 'PICK_PROJECT':
+      return after.founder.ideaId !== null;
+    case 'LAUNCH':
+      return after.founder.launched;
+    case 'HOLD_LINE':
+      return after.applicant.suspicion <= base.suspicion + 0.01;
+    case 'QUIET':
+      return hazardTotal(after.applicant) === base.hazards;
+    case 'DELIVER':
+      return after.applicant.delivery - base.delivery >= 7.99;
+    case 'KEEP_STAGE':
+      return after.applicant.stage <= base.stage;
+    case 'BUILD':
+      return after.founder.build >= contract.target;
+    case 'PREPARE':
+    case 'ACTIVATE':
+      return after.founder.onboarding >= contract.target;
+    case 'GROW':
+      return after.founder.users > base.users + 0.5;
+    case 'MILESTONE':
+      return after.founder.users >= contract.target;
+  }
+  return false;
+}
+
+function applyContractReward(state: RunState, contract: SprintContract) {
+  const { stat, amount } = contract.reward;
+
+  if (contract.track === 'APPLICANT') {
+    const actor = state.applicant;
+    switch (stat) {
+      case 'suspicion':
+        actor.suspicion = clamp(actor.suspicion + amount, 0, 100);
+        break;
+      case 'delivery':
+        actor.delivery = clamp(actor.delivery + amount, 0, 100);
+        break;
+      case 'build':
+      case 'onboarding':
+      case 'hype':
+      case 'discoveryStock':
+        break;
+    }
+    return;
+  }
+
+  const actor = state.founder;
+  switch (stat) {
+    case 'build':
+      actor.build = clamp(actor.build + amount, 0, 100);
+      break;
+    case 'onboarding':
+      actor.onboarding = clamp(actor.onboarding + amount, 0, 100);
+      break;
+    case 'hype':
+      actor.hype = clamp(actor.hype + amount, 0, 100);
+      break;
+    case 'discoveryStock':
+      actor.discoveryStock = clamp(actor.discoveryStock + amount, 0, 100);
+      break;
+    case 'suspicion':
+    case 'delivery':
+      break;
+  }
+}
+
+function applyMomentumBonus(state: RunState, track: Track) {
+  if (track === 'APPLICANT') {
+    state.applicant.suspicion = clamp(state.applicant.suspicion - 1, 0, 100);
+    state.applicant.delivery = clamp(state.applicant.delivery + 1, 0, 100);
+    return;
+  }
+  state.founder.onboarding = clamp(state.founder.onboarding + 1, 0, 100);
+  state.founder.hype = clamp(state.founder.hype + 1, 0, 100);
 }
 
 function emitStage(emit: Emit, sprint: number, actor: 'player' | 'rival', stage: number, direction: 'up' | 'down') {
@@ -875,7 +1188,12 @@ export function createRun(config: RunConfig, dataset: Dataset): RunState {
     rivalDoctrine,
     startedAt: Date.now(),
     lastResolvedSprint: 0,
+    momentum: 0,
+    bestMomentum: 0,
+    contract: null,
   };
+
+  state.contract = contractFor(state);
 
   const copy =
     config.playerTrack === 'APPLICANT'
@@ -980,6 +1298,7 @@ export function applyPlayerAction(state: RunState, action: PlayerAction, dataset
         actor.pipSprintsLeft = null;
         actor.stageSprints = 0;
         actor.lastNote = 'Voluntarily unemployed. The filter is back in charge.';
+        next.contract = contractFor(next);
         const copy = resignationCopy(streamRng(next.config.seed, next.sprint, 'resign-copy'));
         pushEvent(next, {
           id: `${next.sprint}-resign`,
@@ -1109,6 +1428,7 @@ export function resolveSprint(state: RunState, dataset: Dataset, options: Engine
 
   const calibration = calibrateWorkHistory(dataset.workHistory);
   const playerTrack = next.config.playerTrack;
+  const contract = state.contract ?? contractFor(state);
   let rivalLaunchRequested = false;
 
   // --- Rival policy -------------------------------------------------------
@@ -1178,6 +1498,46 @@ export function resolveSprint(state: RunState, dataset: Dataset, options: Engine
     );
   }
 
+  // --- Sprint contract ----------------------------------------------------
+  // Contracts are evaluated against their sprint-start baseline, then the
+  // reward lands before the snapshot so the report shows the real end state.
+  const met = contract ? contractMet(contract, next) : false;
+  const priorMomentum = state.momentum ?? 0;
+  next.momentum = met ? priorMomentum + 1 : 0;
+  next.bestMomentum = Math.max(state.bestMomentum ?? 0, next.momentum);
+
+  if (met && contract) {
+    applyContractReward(next, contract);
+  }
+  if (met && (MOMENTUM_MILESTONES as readonly number[]).includes(next.momentum)) {
+    applyMomentumBonus(next, playerTrack);
+  }
+
+  if (!quiet && contract) {
+    const copy = contractCopy(playerTrack, met, contract.rewardLabel, next.momentum, rng);
+    emit({
+      sprint,
+      actor: 'player',
+      kind: 'contract',
+      tone: met ? 'good' : 'warn',
+      title: copy.title,
+      body: copy.body,
+      tags: ['contract', contract.kind.toLowerCase().replaceAll('_', '-')],
+    });
+    if (met && (MOMENTUM_MILESTONES as readonly number[]).includes(next.momentum)) {
+      const momentum = momentumCopy(playerTrack, next.momentum, rng);
+      emit({
+        sprint,
+        actor: 'player',
+        kind: 'contract',
+        tone: 'good',
+        title: momentum.title,
+        body: momentum.body,
+        tags: ['contract', 'momentum'],
+      });
+    }
+  }
+
   next.lastResolvedSprint = sprint;
   next.timeline.push(snapshot(sprint, next.applicant, next.founder));
 
@@ -1188,6 +1548,7 @@ export function resolveSprint(state: RunState, dataset: Dataset, options: Engine
 
   if (outcome) {
     next.outcome = outcome;
+    next.contract = null;
     next.events.push({
       id: `${sprint}-outcome`,
       sprint,
@@ -1225,6 +1586,8 @@ export function resolveSprint(state: RunState, dataset: Dataset, options: Engine
       next.applicant.offers = offersFor(dataset, next.applicant.rigor, rivalOfferRng);
     }
   }
+
+  next.contract = next.sprint <= TOTAL_SPRINTS ? contractFor(next) : null;
 
   return next;
 }

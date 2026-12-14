@@ -22,6 +22,9 @@ import {
 import {
   applyPlayerAction,
   canResolve,
+  contractFor,
+  contractMet,
+  MOMENTUM_MILESTONES,
   previewApplicant,
   previewFounder,
   resolveSprint,
@@ -36,6 +39,7 @@ import { ActionDeck, type ActionChoice } from '../components/ActionDeck';
 import { EventFeed } from '../components/EventFeed';
 import { IdeaCard } from '../components/IdeaCard';
 import { JobCard } from '../components/JobCard';
+import { ShareButton } from '../components/ShareButton';
 import { JobScene, StartupScene } from '../components/SceneIllustrations';
 import {
   Chip,
@@ -232,6 +236,11 @@ export function ArenaScreen({
           <span className="hud-track">
             <Icon name={track === 'APPLICANT' ? 'job' : 'startup'} size={13} /> {TRACK_TITLE[track]}
           </span>
+          {(run.momentum ?? 0) > 0 && (
+            <span className="hud-momentum">
+              <Icon name="bolt" size={10} /> ×{run.momentum} momentum
+            </span>
+          )}
           <span className="arena-seed">seed {seedLabel(run.config.seed)}</span>
         </div>
       </header>
@@ -272,6 +281,7 @@ export function ArenaScreen({
       <div className="arena-pane">
         {pane === 'decide' && (
           <section className="arena-stack">
+            <SprintContractCard run={run} />
             {track === 'APPLICANT' ? (
               <ApplicantControls dataset={dataset} run={run} act={act} />
             ) : (
@@ -348,6 +358,34 @@ export function ArenaScreen({
               ))}
             </div>
 
+            {flash.contract && (
+              <div className={cx('sprint-contract', flash.contract.met ? 'is-met' : 'is-missed')}>
+                <div className="sprint-contract-head">
+                  <span className="mono-label">Sprint contract</span>
+                  <span className={cx('contract-stamp', flash.contract.met ? 'is-met' : 'is-missed')}>
+                    {flash.contract.met ? 'CLEARED' : 'MISSED'}
+                  </span>
+                </div>
+                <strong>{flash.contract.label}</strong>
+                <p>
+                  {flash.contract.met
+                    ? `Reward: ${flash.contract.reward}. ${flash.contract.momentum > 0 ? `Momentum ×${flash.contract.momentum}.` : ''}`
+                    : `Reward withheld: ${flash.contract.reward}.`}
+                </p>
+                {flash.contract.milestone && (
+                  <p className="sprint-contract-bonus">
+                    <Icon name="bolt" size={10} /> Milestone bonus: {flash.contract.milestoneBonus}
+                  </p>
+                )}
+                <div className="sprint-contract-foot">
+                  <span className={cx('momentum-pill', flash.contract.momentum > 0 && 'is-live')}>
+                    <Icon name="bolt" size={10} /> Momentum ×{flash.contract.momentum}
+                  </span>
+                  {flash.contract.nextLabel && <span>Next: {flash.contract.nextLabel}</span>}
+                </div>
+              </div>
+            )}
+
             {flash.event && (
               <div className={cx('sprint-event', `event-${flash.event.tone}`)}>
                 <span className="mono-label">{flash.event.kind.replaceAll('-', ' ')}</span>
@@ -411,6 +449,7 @@ export function ArenaScreen({
               <button type="button" className="btn btn-primary" onClick={onOpenReport}>
                 See the report <span className="btn-glyph">→</span>
               </button>
+              <ShareButton run={run} />
               <button type="button" className="btn btn-ghost" onClick={() => setOutcomeOpen(false)}>
                 Stay in arena
               </button>
@@ -447,6 +486,45 @@ function arenaStatus(run: RunState): { label: string; tone: 'neutral' | 'good' |
   if (!actor.ideaId) return { label: 'NO PROJECT', tone: 'warn' };
   if (!actor.launched) return { label: `BUILDING · ${Math.round(actor.build)}%`, tone: actor.build >= 50 ? 'accent' : 'neutral' };
   return { label: `${Math.round(actor.users)} USERS`, tone: actor.users >= FOUNDER_USER_GOAL ? 'good' : 'warn' };
+}
+
+function SprintContractCard({ run }: { run: RunState }) {
+  const contract = run.outcome ? null : run.contract ?? contractFor(run);
+  if (!contract) return null;
+  const momentum = run.momentum ?? 0;
+  const nextMilestone = MOMENTUM_MILESTONES.find((value) => value > momentum);
+  const ready = contractMet(contract, run) && ['PICK_PROJECT', 'LAND_OFFER', 'SCOUT', 'LAUNCH'].includes(contract.kind);
+  const label = ready
+    ? contract.kind === 'PICK_PROJECT'
+      ? 'Project selected'
+      : contract.kind === 'LAND_OFFER'
+        ? 'Offer accepted'
+        : contract.kind === 'SCOUT'
+          ? 'Pipeline refilled'
+          : 'Launched'
+    : contract.label;
+
+  return (
+    <div className={cx('contract-card', contract.track === 'FOUNDER' ? 'is-startup' : 'is-job', ready && 'is-ready')}>
+      <span className="contract-mark">
+        <Icon name={ready ? 'check' : contract.track === 'APPLICANT' ? 'job' : 'startup'} size={19} />
+      </span>
+      <div className="contract-main">
+        <div className="contract-head">
+          <span className="mono-label">Sprint contract · S{String(run.sprint).padStart(2, '0')}</span>
+          <Chip tone={ready ? 'good' : 'accent'}>{ready ? 'READY' : contract.rewardLabel}</Chip>
+        </div>
+        <h3>{label}</h3>
+        <p>{ready ? 'Resolve the sprint to bank the reward.' : contract.detail}</p>
+        <div className="contract-foot">
+          <span className={cx('momentum-pill', momentum > 0 && 'is-live')}>
+            <Icon name="bolt" size={10} /> Momentum ×{momentum}
+          </span>
+          <span>{nextMilestone ? `Milestone bonus at ×${nextMilestone}` : 'Milestone bonuses banked'}</span>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function autoPrepare(state: RunState, dataset: Dataset): RunState {
@@ -1027,17 +1105,49 @@ interface SprintFlash {
   tone: 'good' | 'warn' | 'bad' | 'neutral';
   deltas: Array<{ label: string; value: string; tone: DeltaTone }>;
   event: SimEvent | null;
+  contract: {
+    label: string;
+    reward: string;
+    met: boolean;
+    momentum: number;
+    milestone: boolean;
+    milestoneBonus: string;
+    nextLabel: string | null;
+  } | null;
 }
+
+const MOMENTUM_BONUS_COPY: Record<Track, string> = {
+  APPLICANT: '−1 suspicion, +1 delivery',
+  FOUNDER: '+1 activation, +1 hype',
+};
 
 function buildSprintFlash(before: RunState, after: RunState): SprintFlash {
   const sprint = after.lastResolvedSprint;
-  const playerEvents = after.events.filter((event) => event.sprint === sprint && event.actor === 'player');
+  const contract = before.contract ?? contractFor(before);
+  const contractMetFlag = contract ? contractMet(contract, after) : false;
+  const nextContract = after.outcome ? null : after.contract ?? contractFor(after);
+  const playerEvents = after.events.filter(
+    (event) => event.sprint === sprint && event.actor === 'player' && event.kind !== 'contract',
+  );
   const event = playerEvents.find((entry) => entry.tone === 'bad') ?? playerEvents.find((entry) => entry.tone === 'good') ?? playerEvents[0] ?? null;
   const track = after.config.playerTrack;
+  const milestone = contractMetFlag && (MOMENTUM_MILESTONES as readonly number[]).includes(after.momentum ?? 0);
+  const contractFlash = contract
+    ? {
+        label: contract.label,
+        reward: contract.rewardLabel,
+        met: contractMetFlag,
+        momentum: after.momentum ?? 0,
+        milestone,
+        milestoneBonus: MOMENTUM_BONUS_COPY[track],
+        nextLabel: nextContract?.label ?? null,
+      }
+    : null;
 
   if (track === 'APPLICANT') {
     const prev = before.applicant;
     const next = after.applicant;
+    const startOffers = contract?.baseline.offers ?? prev.offers.length;
     const suspicion = Math.round(next.suspicion - prev.suspicion);
     const delivery = Math.round(next.delivery - prev.delivery);
     const stageUp = next.stage > prev.stage;
@@ -1046,20 +1156,21 @@ function buildSprintFlash(before: RunState, after: RunState): SprintFlash {
       ? APPLICANT_STAGES[Math.min(4, next.stage)].name
       : stageDown
         ? 'Stage down'
-        : event?.title ?? 'Two weeks logged.';
+        : event?.title ?? (contractMetFlag ? `Contract cleared: ${contract?.label ?? 'objective'}` : 'Two weeks logged.');
     return {
       sprint,
       track,
       kicker: `Sprint resolved · ${TRACK_LABEL[track]}`,
       headline: fallback,
-      tone: stageUp ? 'bad' : stageDown ? 'good' : (event?.tone ?? 'neutral'),
+      tone: stageUp ? 'bad' : stageDown ? 'good' : contractMetFlag ? 'good' : (event?.tone ?? 'neutral'),
       deltas: [
         { label: 'SUSPICION', value: signed(suspicion), tone: suspicion > 0 ? 'red' : suspicion < 0 ? 'lime' : 'muted' },
         { label: 'DELIVERY', value: signed(delivery), tone: delivery > 0 ? 'lime' : delivery < 0 ? 'red' : 'muted' },
         { label: 'STAGE', value: `S${next.stage}`, tone: next.stage >= 3 ? 'red' : next.stage >= 2 ? 'amber' : 'lime' },
-        { label: 'OFFERS', value: signed(next.offers.length - prev.offers.length), tone: next.offers.length > prev.offers.length ? 'cyan' : 'muted' },
+        { label: 'OFFERS', value: signed(next.offers.length - startOffers), tone: next.offers.length > startOffers ? 'cyan' : 'muted' },
       ],
       event,
+      contract: contractFlash,
     };
   }
 
@@ -1073,8 +1184,12 @@ function buildSprintFlash(before: RunState, after: RunState): SprintFlash {
     sprint,
     track,
     kicker: `Sprint resolved · ${TRACK_LABEL[track]}`,
-    headline: launched ? 'Launched.' : users > 0 ? `+${users} users` : event?.title ?? `${Math.round(next.build)}% built`,
-    tone: launched ? 'warn' : users > 0 ? 'good' : (event?.tone ?? 'neutral'),
+    headline: launched
+      ? 'Launched.'
+      : users > 0
+        ? `+${users} users`
+        : event?.title ?? (contractMetFlag ? `Contract cleared: ${contract?.label ?? 'objective'}` : `${Math.round(next.build)}% built`),
+    tone: launched ? 'warn' : users > 0 ? 'good' : contractMetFlag ? 'good' : (event?.tone ?? 'neutral'),
     deltas: [
       { label: 'USERS', value: signed(users), tone: users > 0 ? 'lime' : users < 0 ? 'red' : 'muted' },
       { label: 'MRR', value: mrr === 0 ? '—' : `${mrr > 0 ? '+' : '−'}$${Math.abs(mrr)}`, tone: mrr > 0 ? 'lime' : mrr < 0 ? 'red' : 'muted' },
@@ -1082,6 +1197,7 @@ function buildSprintFlash(before: RunState, after: RunState): SprintFlash {
       { label: 'STAGE', value: `S${next.stage}`, tone: next.stage >= 3 ? 'red' : next.stage >= 2 ? 'amber' : 'lime' },
     ],
     event,
+    contract: contractFlash,
   };
 }
 

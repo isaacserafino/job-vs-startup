@@ -46,6 +46,8 @@ export function loadRun(): RunState | null {
     const run = JSON.parse(raw) as RunState;
     if (run?.version !== 1 || !run.applicant || !run.founder || !Array.isArray(run.events)) return null;
     if (!run.applicant.stance) run.applicant.stance = 'SHIP';
+    if (typeof run.momentum !== 'number') run.momentum = 0;
+    if (typeof run.bestMomentum !== 'number') run.bestMomentum = 0;
     return run;
   } catch {
     return null;

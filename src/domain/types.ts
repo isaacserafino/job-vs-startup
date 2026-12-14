@@ -152,6 +152,52 @@ export interface RunConfig {
 
 export type EventTone = 'neutral' | 'good' | 'warn' | 'bad';
 
+export type SprintContractKind =
+  | 'LAND_OFFER'
+  | 'SCOUT'
+  | 'HOLD_LINE'
+  | 'QUIET'
+  | 'DELIVER'
+  | 'KEEP_STAGE'
+  | 'PICK_PROJECT'
+  | 'BUILD'
+  | 'PREPARE'
+  | 'LAUNCH'
+  | 'GROW'
+  | 'MILESTONE'
+  | 'ACTIVATE';
+
+export type ContractRewardStat =
+  | 'suspicion'
+  | 'delivery'
+  | 'build'
+  | 'onboarding'
+  | 'hype'
+  | 'discoveryStock';
+
+export interface ContractBaseline {
+  suspicion: number;
+  delivery: number;
+  stage: number;
+  hazards: number;
+  build: number;
+  onboarding: number;
+  users: number;
+  offers: number;
+}
+
+/** A visible, single-sprint objective with a concrete reward. */
+export interface SprintContract {
+  kind: SprintContractKind;
+  track: Track;
+  label: string;
+  detail: string;
+  target: number;
+  rewardLabel: string;
+  reward: { stat: ContractRewardStat; amount: number };
+  baseline: ContractBaseline;
+}
+
 export interface SimEvent {
   id: string;
   sprint: number;
@@ -164,6 +210,7 @@ export interface SimEvent {
     | 'growth'
     | 'market'
     | 'partner'
+    | 'contract'
     | 'system'
     | 'outcome';
   tone: EventTone;
@@ -233,6 +280,11 @@ export interface RunState {
   rivalDoctrine: RivalDoctrine;
   startedAt: number;
   lastResolvedSprint: number;
+  /** Consecutive sprint contracts cleared. Optional so older saves keep working. */
+  momentum?: number;
+  bestMomentum?: number;
+  /** The contract for the sprint currently being played. */
+  contract?: SprintContract | null;
 }
 
 export const HAZARD_LABELS: Record<HazardKind, string> = {

@@ -6452,6 +6452,232 @@ body::before {
   margin-top: 10px;
 }
 
+/* Sprint contract ------------------------------------------------------- */
+
+.contract-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 11px;
+  padding: 12px 13px 12px 15px;
+  border: 1px dashed var(--line-bright);
+  border-radius: 12px;
+  background:
+    linear-gradient(135deg, rgba(80, 107, 0, 0.075), transparent 62%),
+    rgba(255, 255, 255, 0.46);
+}
+
+.contract-card::before {
+  content: '';
+  position: absolute;
+  top: 11px;
+  bottom: 11px;
+  left: 0;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--lime);
+}
+
+.contract-card.is-startup {
+  background:
+    linear-gradient(135deg, rgba(156, 92, 0, 0.075), transparent 62%),
+    rgba(255, 255, 255, 0.46);
+}
+
+.contract-card.is-startup::before {
+  background: var(--amber);
+}
+
+.contract-card.is-ready {
+  border-style: solid;
+  border-color: rgba(80, 107, 0, 0.35);
+  background:
+    linear-gradient(135deg, rgba(80, 107, 0, 0.11), transparent 62%),
+    rgba(255, 255, 255, 0.52);
+}
+
+.contract-card.is-ready .contract-mark {
+  border-color: rgba(80, 107, 0, 0.4);
+  color: var(--lime-ink);
+}
+
+.contract-mark {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel-2);
+  color: var(--lime-ink);
+}
+
+.contract-card.is-startup .contract-mark {
+  color: var(--amber);
+}
+
+.contract-main {
+  min-width: 0;
+}
+
+.contract-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.contract-head .chip {
+  flex-shrink: 0;
+  font-size: 8px;
+}
+
+.contract-main h3 {
+  margin: 3px 0 0;
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.contract-main p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.contract-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 10px;
+  margin-top: 8px;
+  color: var(--dim);
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.momentum-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+.momentum-pill.is-live {
+  border-color: rgba(156, 92, 0, 0.42);
+  background: rgba(156, 92, 0, 0.07);
+  color: var(--amber);
+}
+
+.hud-momentum {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  align-self: center;
+  padding: 2px 6px;
+  border: 1px solid rgba(156, 92, 0, 0.36);
+  border-radius: 999px;
+  color: var(--amber);
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.sprint-contract {
+  display: grid;
+  gap: 2px;
+  margin-top: 11px;
+  padding: 9px 10px;
+  border: 1px dashed var(--line-bright);
+  border-radius: 9px;
+  background: rgba(80, 107, 0, 0.045);
+}
+
+.sprint-contract.is-missed {
+  border-color: rgba(156, 92, 0, 0.34);
+  background: rgba(156, 92, 0, 0.05);
+}
+
+.sprint-contract-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sprint-contract strong {
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.sprint-contract p {
+  margin: 2px 0 0;
+  color: var(--text-soft);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.sprint-contract p.sprint-contract-bonus {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  justify-self: start;
+  margin-top: 5px;
+  padding: 2px 6px;
+  border: 1px solid rgba(156, 92, 0, 0.34);
+  border-radius: 999px;
+  background: rgba(156, 92, 0, 0.07);
+  color: var(--amber);
+  font-family: var(--mono);
+  font-size: 7.5px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.sprint-contract-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px 10px;
+  margin-top: 6px;
+  color: var(--dim);
+  font-family: var(--mono);
+  font-size: 7.5px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.contract-stamp {
+  padding: 2px 6px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 7.5px;
+  letter-spacing: 0.1em;
+}
+
+.contract-stamp.is-met {
+  color: var(--lime-ink);
+  background: rgba(80, 107, 0, 0.08);
+}
+
+.contract-stamp.is-missed {
+  color: var(--amber);
+  background: rgba(156, 92, 0, 0.08);
+}
+
 /* Sprint result overlay ------------------------------------------------- */
 
 .sprint-overlay {
@@ -6991,8 +7217,27 @@ body::before {
     margin-inline: auto;
   }
 
-  .arena-stack > .rival-panel {
+  .arena-stack > .rival-panel,
+  .arena-stack > .contract-card {
     grid-column: 1 / -1;
+  }
+
+  .contract-card {
+    grid-template-columns: 46px minmax(0, 1fr);
+    padding: 15px 18px 15px 20px;
+  }
+
+  .contract-mark {
+    width: 46px;
+    height: 46px;
+  }
+
+  .contract-main h3 {
+    font-size: 21px;
+  }
+
+  .contract-main p {
+    font-size: 12px;
   }
 
   .panel {
