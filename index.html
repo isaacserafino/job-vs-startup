@@ -1,6 +1,30 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <script>
+    if (localStorage.getItem('analytics_ignore') !== 'true') {        
+      const gaScript = document.createElement('script');
+      gaScript.async = true;
+      gaScript.src = 'https://googletagmanager.com/gtm.js?id=GTM-5HFGGM7X';
+      document.head.appendChild(gaScript);
+      
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+    }
+  </script>
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    
+    window.va('beforeSend', function (event) {
+      if (localStorage.getItem('analytics_ignore') === 'true') {
+        return null;
+      }
+      return event;
+    });
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
+
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#171411">
