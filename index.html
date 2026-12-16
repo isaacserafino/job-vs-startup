@@ -1,37 +1,292 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <script>
-      if (localStorage.getItem('analytics_ignore') !== 'true') {        
-        const gaScript = document.createElement('script');
-        gaScript.async = true;
-        gaScript.src = 'https://googletagmanager.com/gtm.js?id=GTM-5HFGGM7X';
-        document.head.appendChild(gaScript);
-        
-        window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
-        gtag('js', new Date());
-      }
-    </script>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#171411">
+  <meta name="description" content="Job vs Startup 2: Equity Harder — a sarcastic 30-day career simulation. Get promoted or get 100 active users. No coding required.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="JvS 2">
+  <title>Job vs Startup 2: Equity Harder</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+  <div id="app">
 
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="description" content="Job vs. Startup — a 26-sprint game about surviving the room or finding a market. Two ways to fail. Pick one." />
-    <meta name="theme-color" content="#f4f1e6" />
-    <meta name="color-scheme" content="light" />
-    <meta name="application-name" content="Job vs. Startup" />
-    <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Job vs. Startup" />
-    <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
-    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-    <title>Job vs. Startup</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+    <!-- ================= LANDING ================= -->
+    <section id="screen-landing" class="screen landing">
+      <header class="landing-top">
+        <div class="publisher">
+          <span class="publisher-mark" aria-hidden="true">◆</span>
+          <span>GRIND INDUSTRIES</span>
+          <span class="publisher-sub">presents a game about consequences</span>
+        </div>
+        <div class="landing-top-actions">
+          <button class="text-btn resume-top hidden" id="resumeTopBtn" type="button">Resume</button>
+          <button class="text-btn" id="landingHowBtn" type="button">How to play</button>
+          <button class="text-btn install-btn hidden" id="installBtn" type="button">Install app</button>
+        </div>
+      </header>
+
+      <main class="landing-main">
+        <div class="hero-copy">
+          <div class="sequel-sticker">
+            <span>THE SEQUEL NOBODY ASKED FOR</span>
+            <strong>v2.0</strong>
+          </div>
+          <h1 class="logo" aria-label="Job versus Startup 2">
+            <span class="logo-line">
+              <span class="logo-job">JOB</span>
+              <span class="logo-vs">vs</span>
+            </span>
+            <span class="logo-line">
+              <span class="logo-startup">STARTUP</span>
+              <span class="logo-two">2</span>
+            </span>
+          </h1>
+          <p class="logo-sub">EQUITY <span>HARDER</span></p>
+          <p class="hero-lede">One game. Two terrible decisions. Thirty days to find out which one has better health insurance.</p>
+          <div class="hero-marquee" aria-hidden="true">
+            <div class="marquee-track">
+              <span>NOW WITH 40% MORE STAKEHOLDER ALIGNMENT</span><span>★</span>
+              <span>THE CODE IS FAKE. THE DREAD IS REAL.</span><span>★</span>
+              <span>NO CODING KNOWLEDGE REQUIRED</span><span>★</span>
+              <span>NOW WITH 40% MORE STAKEHOLDER ALIGNMENT</span><span>★</span>
+              <span>THE CODE IS FAKE. THE DREAD IS REAL.</span><span>★</span>
+              <span>NO CODING KNOWLEDGE REQUIRED</span><span>★</span>
+            </div>
+          </div>
+          <div class="hero-meta">
+            <span><b>30</b> days</span>
+            <span><b>1</b> move per turn</span>
+            <span><b>0</b> actual code</span>
+          </div>
+        </div>
+
+        <div class="hero-art" aria-hidden="true">
+          <div class="art-window art-window-job">
+            <div class="art-titlebar"><i></i><i></i><i></i><span>PROMO_PACKET_FINAL_v7.pptx</span></div>
+            <div class="art-row"><span>Impact</span><b>61%</b></div>
+            <div class="art-bar"><i style="width:61%"></i></div>
+            <div class="art-row"><span>Visibility</span><b>14%</b></div>
+            <div class="art-bar hot"><i style="width:14%"></i></div>
+            <div class="art-quote">“Great work. Who are you again?”</div>
+            <div class="art-stamp">REVIEWED</div>
+          </div>
+          <div class="art-window art-window-startup">
+            <div class="art-titlebar"><i></i><i></i><i></i><span>users_dashboard_REAL.xlsx</span></div>
+            <div class="art-big">73<span>/100</span></div>
+            <div class="art-caption">active users</div>
+            <div class="art-users">
+              <span>🧍</span><span>🧍</span><span>🧍</span><span>🧍</span><span>🧍</span><span class="faded">🧍</span><span class="faded">🧍</span>
+            </div>
+            <div class="art-quote">“I’d use this if it had dark mode.”</div>
+            <div class="art-stamp green">SOON</div>
+          </div>
+          <div class="sticker sticker-1">SHIP IT</div>
+          <div class="sticker sticker-2">CIRCA 2026</div>
+          <div class="sticker sticker-3">LGTM</div>
+          <div class="art-arrow">↘</div>
+          <div class="art-note">the original was a cry for help.<br>this one is a cry for <em>funding.</em></div>
+        </div>
+      </main>
+
+      <section class="track-section" aria-labelledby="trackTitle">
+        <div class="section-heading">
+          <p class="kicker">PICK YOUR DELUSION</p>
+          <h2 id="trackTitle">Choose a track. Regret it later.</h2>
+          <p>Both take 30 days. Both are designed by someone who has attended a standup.</p>
+        </div>
+
+        <div id="resumeBanner" class="resume-banner hidden">
+          <div>
+            <strong>You have an unfinished run.</strong>
+            <span id="resumeText">Day 1 · The Job</span>
+          </div>
+          <button class="btn btn-small btn-ink" id="resumeBtn" type="button">Resume</button>
+        </div>
+
+        <div class="track-grid">
+          <article class="track-card track-job">
+            <div class="track-card-top">
+              <span class="track-icon" aria-hidden="true">💼</span>
+              <span class="track-number">TRACK 01</span>
+            </div>
+            <h3>THE JOB</h3>
+            <p class="track-tagline">Climb the ladder. Avoid the meetings.</p>
+            <p class="track-desc">You are a developer at a company with a mission statement and nine internal chat apps. Your job is to get promoted before the next reorg gets you.</p>
+            <div class="track-goal">
+              <span class="goal-label">YOUR GOAL</span>
+              <strong>Get promoted in 30 days.</strong>
+            </div>
+            <ul class="track-list">
+              <li><span>💬</span> Communicate like your reputation depends on it. It does.</li>
+              <li><span>🗂️</span> Use process tools. Become the ticket.</li>
+              <li><span>&lt;/&gt;</span> Ship code. Occasionally, ship the wrong code.</li>
+            </ul>
+            <div class="track-perk">
+              <span>THE PERK</span>
+              <p>A salary. A chair. A calendar that fills itself.</p>
+            </div>
+            <button class="btn btn-job track-btn" data-track="job" type="button">
+              <span>TAKE THE JOB</span>
+              <small>steady income, unstable ego</small>
+            </button>
+          </article>
+
+          <div class="vs-divider" aria-hidden="true"><span>VS</span></div>
+
+          <article class="track-card track-startup">
+            <div class="track-card-top">
+              <span class="track-icon" aria-hidden="true">🚀</span>
+              <span class="track-number">TRACK 02</span>
+            </div>
+            <h3>THE STARTUP</h3>
+            <p class="track-tagline">Disrupt an industry. Accidentally become one.</p>
+            <p class="track-desc">You are a founder, a developer, and the entire marketing department. Your product is a slightly worse spreadsheet with a landing page and a dream.</p>
+            <div class="track-goal">
+              <span class="goal-label">YOUR GOAL</span>
+              <strong>Reach 100 active users in 30 days.</strong>
+            </div>
+            <ul class="track-list">
+              <li><span>📣</span> Market to friends, family, and strangers who mute you.</li>
+              <li><span>🚀</span> Launch through channels that may or may not launch back.</li>
+              <li><span>&lt;/&gt;</span> Build features people promise they will use.</li>
+            </ul>
+            <div class="track-perk">
+              <span>THE PERK</span>
+              <p>Equity, vision, and a chair made of a cardboard box.</p>
+            </div>
+            <button class="btn btn-startup track-btn" data-track="startup" type="button">
+              <span>BUILD THE STARTUP</span>
+              <small>unlimited upside, no sleep</small>
+            </button>
+          </article>
+        </div>
+      </section>
+
+      <section class="how-strip" aria-label="How the game works">
+        <div class="how-item">
+          <span class="how-num">01</span>
+          <h3>Pick a track</h3>
+          <p>Job or startup. There is no “stable and fulfilling” option. We checked.</p>
+        </div>
+        <div class="how-item">
+          <span class="how-num">02</span>
+          <h3>Use your days</h3>
+          <p>Open a tool, choose one move, spend the days. Some moves cost more. Time is the only real currency.</p>
+        </div>
+        <div class="how-item">
+          <span class="how-num">03</span>
+          <h3>Survive the feedback</h3>
+          <p>Metrics drift. Promises expire. People say “quick question.” The clock does not care.</p>
+        </div>
+      </section>
+
+      <footer class="landing-footer">
+        <div>
+          <strong>JOB vs STARTUP 2</strong>
+          <span>A sequel to the game your coworker played instead of working.</span>
+        </div>
+        <div class="footer-badges">
+          <span class="offline-badge" id="offlineBadge">OFFLINE-READY</span>
+          <button class="text-btn" id="landingGlossaryBtn" type="button">Nerd translator</button>
+          <button class="text-btn" id="landingResetBtn" type="button">Erase save</button>
+        </div>
+        <p class="fine-print">No actual jobs were harmed. No actual startups achieved product-market fit. All metrics are vibes with a progress bar.</p>
+      </footer>
+    </section>
+
+    <!-- ================= GAME ================= -->
+    <section id="screen-game" class="screen game hidden" aria-label="Game desktop">
+      <header class="menubar">
+        <div class="menubar-left">
+          <span class="os-mark" aria-hidden="true">◆</span>
+          <span class="os-name">GRIND OS <b>2.0</b></span>
+          <span class="track-pill" id="trackPill">THE JOB</span>
+        </div>
+        <div class="menubar-right">
+          <span class="save-light" id="saveLight" title="Saved locally">●</span>
+          <button class="menu-btn" id="soundBtn" type="button" aria-label="Toggle sound">SOUND: ON</button>
+          <button class="menu-btn" id="gameHelpBtn" type="button">HELP</button>
+          <button class="menu-btn danger" id="quitBtn" type="button">QUIT</button>
+        </div>
+      </header>
+
+      <div class="day-strip" id="dayStrip" role="status" aria-live="polite" aria-label="Current day">
+        <span class="day-strip-icon" aria-hidden="true">⏳</span>
+        <span class="day-strip-kicker">DAY</span>
+        <b class="day-strip-now" id="dayStripNow">01</b>
+        <span class="day-strip-total" id="dayStripTotal">/ 30</span>
+        <span class="day-strip-track" aria-hidden="true"><span id="dayStripFill"></span></span>
+        <span class="day-strip-left" id="dayStripLeft">30 days left</span>
+      </div>
+
+      <div class="metric-ribbon" id="metricRibbon" aria-label="Your metrics"></div>
+
+      <main class="desktop" id="desktop">
+        <div class="desktop-scenery" aria-hidden="true">
+          <div class="desk-sun"></div>
+          <div class="desk-cloud cloud-a"></div>
+          <div class="desk-cloud cloud-b"></div>
+          <div class="desk-grid"></div>
+          <div class="desk-copy">WORK HARD.<br>LOOK BUSY.<br>REPEAT.</div>
+        </div>
+
+        <div class="desktop-icons" id="desktopIcons" aria-label="Desktop apps"></div>
+
+        <aside class="goal-note" id="goalNote" aria-label="Your current objective"></aside>
+
+        <div class="window-layer" id="windowLayer"></div>
+
+        <div class="desktop-tip" id="desktopTip">
+          <span class="tip-hand">☞</span> Open a tool. Pick one move. Lose a day.
+        </div>
+      </main>
+
+      <footer class="taskbar">
+        <button class="start-btn" id="startBtn" type="button"><span aria-hidden="true">▣</span> START</button>
+        <div class="taskbar-tabs" id="taskbarTabs"></div>
+        <div class="taskbar-right">
+          <span class="autosave" id="autosaveLabel">AUTOSAVED (ALLEGEDLY)</span>
+        </div>
+      </footer>
+    </section>
+
+    <!-- ================= END ================= -->
+    <section id="screen-end" class="screen end-screen hidden" aria-label="Game results">
+      <div class="end-inner">
+        <div class="end-sticker" id="endSticker">THE VERDICT</div>
+        <p class="end-kicker" id="endKicker">30 days later</p>
+        <h2 class="end-title" id="endTitle">PROMOTED</h2>
+        <p class="end-sub" id="endSub">The committee has reviewed your vibes.</p>
+        <div class="end-grade" id="endGrade">A</div>
+        <div class="end-grid" id="endGrid"></div>
+        <div class="end-review" id="endReview"></div>
+        <div class="end-actions">
+          <button class="btn btn-ink" id="retryBtn" type="button">RUN IT BACK</button>
+          <button class="btn btn-paper" id="otherTrackBtn" type="button">TRY THE OTHER TRACK</button>
+          <button class="btn btn-paper" id="shareBtn" type="button">SHARE THE DAMAGE</button>
+        </div>
+        <div class="end-footer">
+          <span id="endBest">PERSONAL BEST: —</span>
+          <button class="text-btn" id="endHomeBtn" type="button">Back to title screen</button>
+        </div>
+      </div>
+      <div class="confetti" id="confetti" aria-hidden="true"></div>
+    </section>
+  </div>
+
+  <div id="modalRoot"></div>
+  <div id="toastRoot" class="toast-root" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/app.js"></script>
+</body>
 </html>
