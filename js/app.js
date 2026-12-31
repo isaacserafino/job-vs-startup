@@ -47,7 +47,7 @@
 
   const App = {
     state: null,
-    prefs: { muted: false, explain: true, hasSeenIntro: false },
+    prefs: { muted: true, soundChosen: false, soundSuggestionDismissed: false, explain: true, hasSeenIntro: false },
     ui: {
       openApp: null,
       modalOpen: false,
@@ -106,6 +106,8 @@
     const saved = readJSON(PREFS_KEY, null);
     if (saved && typeof saved === 'object') {
       App.prefs = Object.assign({}, App.prefs, saved);
+      // Older saves defaulted sound to on. Treat sound as opt-in until the player explicitly chooses.
+      if (!saved.soundChosen) App.prefs.muted = true;
     }
   }
 
@@ -150,25 +152,29 @@
   const Sound = (function () {
     let ctx = null;
 
-    function ensure() {
-      if (App.prefs.muted) return null;
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return null;
-      if (!ctx) ctx = new AudioCtx();
-      if (ctx.state === 'suspended') ctx.resume().catch(function () {});
+    function getContext() {
+      if (ctx && ctx.state === 'closed') ctx = null;
+      if (!ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        try {
+          ctx = new AudioCtx();
+        } catch (error) {
+          ctx = null;
+          return null;
+        }
+      }
       return ctx;
     }
 
-    function tone(freq, duration, type, volume, delay) {
-      const audio = ensure();
-      if (!audio) return;
+    function schedule(audio, freq, duration, type, volume, delay) {
       const start = audio.currentTime + (delay || 0);
       const osc = audio.createOscillator();
       const gain = audio.createGain();
       osc.type = type || 'sine';
       osc.frequency.setValueAtTime(freq, start);
       gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(volume || 0.035, start + 0.012);
+      gain.gain.exponentialRampToValueAtTime(volume || 0.08, start + 0.012);
       gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
       osc.connect(gain);
       gain.connect(audio.destination);
@@ -176,20 +182,43 @@
       osc.stop(start + duration + 0.02);
     }
 
+    function tone(freq, duration, type, volume, delay) {
+      if (App.prefs.muted) return;
+      const audio = getContext();
+      if (!audio) return;
+      if (audio.state === 'running') {
+        schedule(audio, freq, duration, type, volume, delay);
+        return;
+      }
+      const resumed = audio.resume();
+      if (resumed && typeof resumed.then === 'function') {
+        resumed.then(function () {
+          if (!App.prefs.muted) schedule(audio, freq, duration, type, volume, delay);
+        }).catch(function () {});
+      } else {
+        schedule(audio, freq, duration, type, volume, delay);
+      }
+    }
+
     return {
-      click: function () { tone(420, 0.05, 'square', 0.02); },
-      open: function () { tone(520, 0.07, 'triangle', 0.025); tone(700, 0.06, 'triangle', 0.02, 0.05); },
-      action: function () { tone(360, 0.08, 'sine', 0.035); tone(540, 0.1, 'sine', 0.03, 0.06); },
+      unlock: function () {
+        if (App.prefs.muted) return;
+        const audio = getContext();
+        if (audio && audio.state !== 'running') audio.resume().catch(function () {});
+      },
+      click: function () { tone(420, 0.055, 'square', 0.07); },
+      open: function () { tone(520, 0.075, 'triangle', 0.08); tone(700, 0.065, 'triangle', 0.065, 0.05); },
+      action: function () { tone(360, 0.085, 'sine', 0.09); tone(540, 0.1, 'sine', 0.08, 0.06); },
       success: function () {
-        tone(392, 0.1, 'triangle', 0.04);
-        tone(523, 0.1, 'triangle', 0.04, 0.09);
-        tone(659, 0.18, 'triangle', 0.04, 0.18);
+        tone(392, 0.1, 'triangle', 0.1);
+        tone(523, 0.1, 'triangle', 0.1, 0.09);
+        tone(659, 0.18, 'triangle', 0.1, 0.18);
       },
       fail: function () {
-        tone(220, 0.14, 'sawtooth', 0.03);
-        tone(164, 0.24, 'sawtooth', 0.025, 0.12);
+        tone(220, 0.14, 'sawtooth', 0.08);
+        tone(164, 0.24, 'sawtooth', 0.07, 0.12);
       },
-      error: function () { tone(150, 0.08, 'square', 0.02); }
+      error: function () { tone(150, 0.08, 'square', 0.07); }
     };
   })();
 
@@ -236,7 +265,8 @@
       resumeText: $('#resumeText'),
       desktopTip: $('#desktopTip'),
       offlineBadge: $('#offlineBadge'),
-      installBtn: $('#installBtn')
+      installBtn: $('#installBtn'),
+      soundSuggestion: $('#soundSuggestion')
     };
   }
 
@@ -316,10 +346,24 @@
       App.els.soundBtn.textContent = App.prefs.muted ? 'SOUND: OFF' : 'SOUND: ON';
       App.els.soundBtn.setAttribute('aria-pressed', String(!App.prefs.muted));
     }
+    updateSoundSuggestion();
+  }
+
+  function updateSoundSuggestion() {
+    if (!App.els.soundSuggestion) return;
+    App.els.soundSuggestion.classList.toggle('hidden', !App.prefs.muted || App.prefs.soundSuggestionDismissed);
+  }
+
+  function dismissSoundSuggestion() {
+    App.prefs.soundSuggestionDismissed = true;
+    savePrefs();
+    updateSoundSuggestion();
   }
 
   function toggleSound() {
+    App.prefs.soundChosen = true;
     App.prefs.muted = !App.prefs.muted;
+    if (!App.prefs.muted) App.prefs.soundSuggestionDismissed = true;
     savePrefs();
     updateSoundLabel();
     if (!App.prefs.muted) Sound.open();
@@ -385,7 +429,6 @@
   }
 
   function startGame(trackId) {
-    Sound.click();
     App.state = G.createGame(trackId);
     App.ui.openApp = null;
     App.ui.flashDeltas = null;
@@ -429,7 +472,6 @@
     App.state = null;
     App.ui.openApp = null;
     showScreen('landing');
-    Sound.click();
   }
 
   function eraseSave(silent) {
@@ -1016,7 +1058,6 @@
 
   function closeApp() {
     App.ui.openApp = null;
-    Sound.click();
     renderGame();
   }
 
@@ -1356,6 +1397,7 @@
     document.addEventListener('click', function (event) {
       const target = event.target.closest('button');
       if (!target) return;
+      if (!target.disabled) Sound.click();
       if (target.matches('[data-track]')) {
         requestStartTrack(target.getAttribute('data-track'));
         return;
@@ -1432,6 +1474,18 @@
     $('#resumeBtn').addEventListener('click', resumeGame);
     $('#resumeTopBtn').addEventListener('click', resumeGame);
     $('#soundBtn').addEventListener('click', toggleSound);
+    const soundSuggestionBtn = $('#soundSuggestionBtn');
+    if (soundSuggestionBtn) {
+      soundSuggestionBtn.addEventListener('click', function () {
+        if (App.prefs.muted) toggleSound();
+      });
+    }
+    const soundSuggestionDismiss = $('#soundSuggestionDismiss');
+    if (soundSuggestionDismiss) {
+      soundSuggestionDismiss.addEventListener('click', dismissSoundSuggestion);
+    }
+    document.addEventListener('pointerdown', function () { Sound.unlock(); }, { passive: true });
+    document.addEventListener('keydown', function () { Sound.unlock(); });
     $('#gameHelpBtn').addEventListener('click', function () { openApp('help'); });
     $('#quitBtn').addEventListener('click', function () {
       showConfirm('Clock out?', 'Your run is autosaved. You can resume from the title screen. The metrics will not improve while you are gone. They will decay, actually.', 'CLOCK OUT', quitToTitle, false);

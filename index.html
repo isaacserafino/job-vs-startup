@@ -57,6 +57,13 @@
         </div>
       </header>
 
+      <div class="sound-suggestion" id="soundSuggestion" role="status">
+        <span class="sound-suggestion-icon" aria-hidden="true">🔇</span>
+        <span class="sound-suggestion-copy">Sound is off. The beeps are optional, but they are load-bearing.</span>
+        <button class="btn btn-small btn-ink" id="soundSuggestionBtn" type="button">TURN ON SOUND</button>
+        <button class="sound-suggestion-dismiss" id="soundSuggestionDismiss" type="button" aria-label="Dismiss sound suggestion">×</button>
+      </div>
+
       <main class="landing-main">
         <div class="hero-copy">
           <div class="sequel-sticker">
@@ -236,7 +243,7 @@
         </div>
         <div class="menubar-right">
           <span class="save-light" id="saveLight" title="Saved locally">●</span>
-          <button class="menu-btn" id="soundBtn" type="button" aria-label="Toggle sound">SOUND: ON</button>
+          <button class="menu-btn" id="soundBtn" type="button" aria-label="Toggle sound" aria-pressed="false">SOUND: OFF</button>
           <button class="menu-btn" id="gameHelpBtn" type="button">HELP</button>
           <button class="menu-btn danger" id="quitBtn" type="button">QUIT</button>
         </div>

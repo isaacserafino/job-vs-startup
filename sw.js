@@ -1,6 +1,6 @@
 /* Job vs Startup 2 — service worker.
    Caches the whole game so you can avoid work without Wi-Fi. */
-const CACHE_NAME = 'jvs2-equity-harder-v2.1.5';
+const CACHE_NAME = 'jvs2-equity-harder-v2.1.6';
 const CORE_ASSETS = [
   './',
   './index.html',
