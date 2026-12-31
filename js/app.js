@@ -1076,11 +1076,13 @@
             '<button class="setting-row" data-util="restart" type="button"><span>Restart this run</span><b>↻</b></button>' +
             '<button class="setting-row" data-util="title" type="button"><span>Back to title</span><b>→</b></button>' +
           '</div>' +
-          '<div class="tip-card">' +
-            '<span class="tip-hand">☞</span>' +
-            '<h3>THE ONE WEIRD TRICK</h3>' +
-            '<p>Alternate between doing the work, telling people about the work, and writing down that the work happened. In both tracks, this is somehow the whole job.</p>' +
-          '</div>' +
+          '<details class="hint-panel">' +
+            '<summary><span class="tip-hand" aria-hidden="true">☞</span> Need a hint?</summary>' +
+            '<div class="tip-card">' +
+              '<h3>THE ONE WEIRD TRICK</h3>' +
+              '<p>Alternate between doing the work, telling people about the work, and writing down that the work happened. In both tracks, this is somehow the whole job.</p>' +
+            '</div>' +
+          '</details>' +
           '<div class="save-card"><span>💾</span><p>This game autosaves locally. Your browser is now a witness.</p></div>' +
         '</aside>' +
       '</div>';

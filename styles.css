@@ -1314,6 +1314,27 @@ body:not(.explain-mode) .action-plain { display: none; }
 .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 7px 0; border: 0; border-top: 1px solid rgba(23, 20, 17, .15); background: transparent; font-size: 13px; cursor: pointer; text-align: left; }
 .setting-row:hover { color: var(--hot); }
 .setting-row b { font-family: var(--mono); font-size: 12px; }
+.hint-panel > summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 12px;
+  border: 2px solid var(--ink);
+  background: var(--white);
+  box-shadow: 4px 4px 0 var(--ink);
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  list-style: none;
+}
+.hint-panel > summary::-webkit-details-marker { display: none; }
+.hint-panel > summary::after { content: "+"; margin-left: auto; font-size: 17px; line-height: 1; }
+.hint-panel[open] > summary { background: var(--yellow); }
+.hint-panel[open] > summary::after { content: "−"; }
+.hint-panel .tip-card { margin-top: 10px; }
 .tip-card { padding: 12px; border: 2px solid var(--ink); background: var(--yellow); box-shadow: 4px 4px 0 var(--ink); transform: rotate(-.7deg); }
 .tip-card h3 { margin: 2px 0 6px; font-family: var(--display); font-size: 17px; letter-spacing: -.02em; }
 .tip-card p { margin: 0; font-size: 13px; line-height: 1.45; }
