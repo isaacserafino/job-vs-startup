@@ -176,7 +176,8 @@ button { color: inherit; }
 
 .text-btn:hover::after { transform: scaleX(1); transform-origin: left; }
 
-.sound-suggestion {
+.sound-suggestion,
+.install-suggestion {
   position: relative;
   z-index: 2;
   display: flex;
@@ -193,10 +194,14 @@ button { color: inherit; }
   letter-spacing: .02em;
 }
 
-.sound-suggestion-icon { flex: 0 0 auto; font-size: 17px; line-height: 1; }
-.sound-suggestion-copy { flex: 1; min-width: 0; }
-.sound-suggestion .btn { flex: 0 0 auto; min-height: 34px; padding: 5px 10px; font-size: 12px; }
-.sound-suggestion-dismiss {
+.sound-suggestion-icon,
+.install-suggestion-icon { flex: 0 0 auto; font-size: 17px; line-height: 1; }
+.sound-suggestion-copy,
+.install-suggestion-copy { flex: 1; min-width: 0; }
+.sound-suggestion .btn,
+.install-suggestion .btn { flex: 0 0 auto; min-height: 34px; padding: 5px 10px; font-size: 12px; }
+.sound-suggestion-dismiss,
+.install-suggestion-dismiss {
   flex: 0 0 auto;
   display: grid;
   place-items: center;
@@ -210,7 +215,8 @@ button { color: inherit; }
   line-height: 1;
   cursor: pointer;
 }
-.sound-suggestion-dismiss:hover { color: var(--hot); }
+.sound-suggestion-dismiss:hover,
+.install-suggestion-dismiss:hover { color: var(--hot); }
 
 .landing-main {
   position: relative;
@@ -1589,9 +1595,12 @@ body:not(.explain-mode) .action-plain { display: none; }
   .landing::before { display: none; }
   .publisher-sub { display: none; }
   .landing-top { flex-wrap: wrap; gap: 8px 12px; }
-  .sound-suggestion { flex-wrap: wrap; font-size: 12px; }
-  .sound-suggestion-copy { flex-basis: calc(100% - 34px); }
-  .sound-suggestion .btn { flex: 1; }
+  .sound-suggestion,
+  .install-suggestion { flex-wrap: wrap; font-size: 12px; }
+  .sound-suggestion-copy,
+  .install-suggestion-copy { flex-basis: calc(100% - 34px); }
+  .sound-suggestion .btn,
+  .install-suggestion .btn { flex: 1; }
   .landing-top-actions { flex-wrap: wrap; justify-content: flex-end; gap: 8px 12px; }
   .landing-top-actions .resume-top { font-size: 13px; padding: 4px 8px; }
   .logo { font-size: clamp(3.2rem, 16vw, 5.4rem); }

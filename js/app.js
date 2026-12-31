@@ -47,7 +47,7 @@
 
   const App = {
     state: null,
-    prefs: { muted: true, soundChosen: false, soundSuggestionDismissed: false, explain: true, hasSeenIntro: false },
+    prefs: { muted: true, soundChosen: false, soundSuggestionDismissed: false, installSuggestionDismissed: false, explain: true, hasSeenIntro: false },
     ui: {
       openApp: null,
       modalOpen: false,
@@ -56,6 +56,7 @@
       lastFocused: null,
       flashDeltas: null,
       installPrompt: null,
+      installed: false,
       lastDay: null
     },
     els: {}
@@ -266,6 +267,7 @@
       desktopTip: $('#desktopTip'),
       offlineBadge: $('#offlineBadge'),
       installBtn: $('#installBtn'),
+      installSuggestion: $('#installSuggestion'),
       soundSuggestion: $('#soundSuggestion')
     };
   }
@@ -278,17 +280,57 @@
     });
   }
 
+  function isStandalone() {
+    if (window.navigator.standalone === true) return true;
+    return Boolean(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  }
+
+  function isIosDevice() {
+    return /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+
+  function updateInstallSuggestion() {
+    if (!App.els.installSuggestion) return;
+    const canPrompt = Boolean(App.ui.installPrompt);
+    const manualIosInstall = !canPrompt && isIosDevice();
+    const show = !App.ui.installed && !isStandalone() && !App.prefs.installSuggestionDismissed && (canPrompt || manualIosInstall);
+    App.els.installSuggestion.classList.toggle('hidden', !show);
+    const copy = App.els.installSuggestion.querySelector('.install-suggestion-copy');
+    if (copy) {
+      copy.textContent = manualIosInstall
+        ? 'Install the game: tap Share → Add to Home Screen.'
+        : 'Install the game. Avoid work from your home screen.';
+    }
+    const action = $('#installSuggestionBtn');
+    if (action) action.classList.toggle('hidden', manualIosInstall);
+  }
+
+  function dismissInstallSuggestion() {
+    App.prefs.installSuggestionDismissed = true;
+    savePrefs();
+    updateInstallSuggestion();
+  }
+
   function setupInstallPrompt() {
     window.addEventListener('beforeinstallprompt', function (event) {
       event.preventDefault();
       App.ui.installPrompt = event;
       showInstallButtons(true);
+      updateInstallSuggestion();
     });
     window.addEventListener('appinstalled', function () {
       App.ui.installPrompt = null;
+      App.ui.installed = true;
       showInstallButtons(false);
+      updateInstallSuggestion();
       toast('Installed. Now you can avoid work from your home screen.', 'success');
     });
+    if (window.matchMedia) {
+      const media = window.matchMedia('(display-mode: standalone)');
+      if (media.addEventListener) media.addEventListener('change', updateInstallSuggestion);
+    }
+    updateInstallSuggestion();
   }
 
   function showInstallButtons(show) {
@@ -300,7 +342,9 @@
   function installFallback(message) {
     App.ui.installPrompt = null;
     showInstallButtons(false);
-    toast(message || 'Your browser has not offered an install prompt. Try the browser menu → Install app.', 'info');
+    updateInstallSuggestion();
+    const iosHint = isIosDevice() ? 'Tap the Share button, then Add to Home Screen.' : 'Your browser has not offered an install prompt. Try the browser menu → Install app.';
+    toast(message || iosHint, 'info');
   }
 
   function installApp() {
@@ -325,6 +369,7 @@
       }
       App.ui.installPrompt = null;
       showInstallButtons(false);
+      updateInstallSuggestion();
     }).catch(function () {
       installFallback('The install prompt expired. Try the browser menu → Install app.');
     });
@@ -1471,6 +1516,10 @@
       }, true);
     });
     $('#installBtn').addEventListener('click', installApp);
+    const installSuggestionBtn = $('#installSuggestionBtn');
+    if (installSuggestionBtn) installSuggestionBtn.addEventListener('click', installApp);
+    const installSuggestionDismiss = $('#installSuggestionDismiss');
+    if (installSuggestionDismiss) installSuggestionDismiss.addEventListener('click', dismissInstallSuggestion);
     $('#resumeBtn').addEventListener('click', resumeGame);
     $('#resumeTopBtn').addEventListener('click', resumeGame);
     $('#soundBtn').addEventListener('click', toggleSound);
