@@ -623,6 +623,7 @@ button { color: inherit; }
 }
 
 .btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -642,6 +643,20 @@ button { color: inherit; }
   cursor: pointer;
   transition: transform .12s ease, box-shadow .12s ease, background .12s ease;
 }
+
+/* Keep the hover/press transform from sliding the hitbox out from under the pointer. */
+.btn:not(:disabled)::before,
+.start-btn::before,
+.landing-top-actions .resume-top::before {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border-radius: inherit;
+}
+
+.start-btn::before,
+.landing-top-actions .resume-top::before,
+.btn.btn-action:not(:disabled)::before { inset: -6px; }
 
 .btn:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--ink); }
 .btn:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink); }
@@ -1002,6 +1017,7 @@ body[data-track="startup"] .day-strip { background: var(--pink); }
 }
 
 .start-btn {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 6px;
